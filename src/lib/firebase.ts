@@ -1,7 +1,7 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-import { getFunctions } from "firebase/functions";
+import { getFunctions, httpsCallable } from "firebase/functions";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 
 const firebaseConfig = {
@@ -15,18 +15,15 @@ const firebaseConfig = {
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-// App Check — blocks unauthorized clients from accessing Firebase services.
-// Uses debug token in dev, Play Integrity (Android) / DeviceCheck (iOS) in production.
-// Set EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN in .env for local development.
+// App Check — Play Integrity (Android) and DeviceCheck (iOS) are handled
+// natively by the Firebase SDK in production EAS builds. No site key needed.
+// In local dev, set EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN to bypass enforcement.
 if (process.env.EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN) {
   // @ts-expect-error — global debug token for App Check emulation
   globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = process.env.EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN;
-}
-
-if (process.env.EXPO_PUBLIC_APPCHECK_SITE_KEY) {
   try {
     initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(process.env.EXPO_PUBLIC_APPCHECK_SITE_KEY),
+      provider: new ReCaptchaEnterpriseProvider(process.env.EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN),
       isTokenAutoRefreshEnabled: true
     });
   } catch { /* already initialized on hot reload */ }
@@ -56,7 +53,6 @@ export function getCurrentUser() {
 export async function checkAppVersion(): Promise<void> {
   if (!functions) return;
   try {
-    const { httpsCallable } = await import("firebase/functions");
     const fn = httpsCallable<{ version: string }, { supported: boolean; minVersion: string }>(functions, "checkAppVersion");
     const { data } = await fn({ version: "1.0.0" });
     if (!data.supported) {

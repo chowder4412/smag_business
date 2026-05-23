@@ -12,9 +12,9 @@ type ChatSession = { id: string; userId: string; lastMessage: string; updatedAt:
 type Message = { id: string; from: "user" | "agent"; text: string; createdAt: string };
 
 export default function ConciergeDashboard() {
-  const { profile, loading, error } = useBusinessProfile();
+  const { profile } = useBusinessProfile();
   return (
-    <BusinessAccessGuard permission="business_support" role="concierge" profile={profile} loading={loading} error={error}>
+    <BusinessAccessGuard permission="business_support">
       <ConciergeDashboardContent profile={profile} />
     </BusinessAccessGuard>
   );

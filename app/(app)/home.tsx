@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "rea
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useBusinessProfile } from "@/lib/useBusinessProfile";
 import { businessSignOut, checkAppVersion } from "@/lib/firebase";
+import { getAccessibleWorkspaces, getPrimaryBusinessRoute } from "@/lib/businessAccess";
 
 export default function HomeScreen() {
   const router = useRouter() as { replace: (href: string) => void };
@@ -59,17 +60,13 @@ export default function HomeScreen() {
     );
   }
 
-  const roleConfig: Record<string, { icon: string; label: string; route: string; color: string }> = {
-    driver: { icon: "delivery-dining", label: "Driver Dashboard", route: "/(app)/driver", color: "#ff7941" },
-    kitchen_staff: { icon: "restaurant", label: "Kitchen Dashboard", route: "/(app)/kitchen-staff", color: "#f8a91f" },
-    kitchen_owner: { icon: "storefront", label: "My Kitchen", route: "/(app)/kitchen-owner", color: "#4caf50" },
-    concierge: { icon: "support-agent", label: "Support Dashboard", route: "/(app)/concierge", color: "#2196f3" },
-    manager: { icon: "manage-accounts", label: "Manager Dashboard", route: "/(app)/manager", color: "#9c27b0" },
-    unknown: { icon: "help-outline", label: "Unknown Role", route: "/(app)/home", color: "#fb5151" }
-  };
-
-  const cfg = roleConfig[profile.role] ?? roleConfig.unknown;
-  const canEnterWorkspace = profile.role !== "unknown";
+  const workspaces = getAccessibleWorkspaces(profile);
+  const primaryRoute = getPrimaryBusinessRoute(profile);
+  const primaryWorkspace = workspaces.find((workspace) => workspace.route === primaryRoute) ?? workspaces[0];
+  const canEnterWorkspace = workspaces.some((workspace) => workspace.enabled);
+  const roleLabel = profile.role === "unknown"
+    ? "CUSTOM ACCESS"
+    : profile.role.replace("_", " ").toUpperCase();
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -86,25 +83,54 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
-        <View style={[styles.roleCard, { borderColor: cfg.color }]}>
-          <MaterialIcons name={cfg.icon as never} size={36} color={cfg.color} />
+        <View style={[styles.roleCard, { borderColor: primaryWorkspace?.color ?? "#fb5151" }]}>
+          <MaterialIcons name={(primaryWorkspace?.icon ?? "help-outline") as never} size={36} color={primaryWorkspace?.color ?? "#fb5151"} />
           <View style={{ flex: 1 }}>
             <Text style={styles.roleLabel}>Your Role</Text>
-            <Text style={styles.roleName}>{profile.role.replace("_", " ").toUpperCase()}</Text>
-            {profile.restaurantName ? <Text style={styles.restaurantName}>{profile.restaurantName}</Text> : null}
+            <Text style={styles.roleName}>{roleLabel}</Text>
+            <Text style={styles.restaurantName}>
+              {profile.restaurantName ?? primaryWorkspace?.description ?? "No business workspace assigned yet"}
+            </Text>
           </View>
         </View>
 
-        {!canEnterWorkspace ? <Text style={styles.errorText}>Your role has business access but no matching workspace. Contact your admin.</Text> : null}
-        <Pressable
-          style={[styles.enterBtn, { backgroundColor: cfg.color }, !canEnterWorkspace && { opacity: 0.5 }]}
-          onPress={() => canEnterWorkspace && router.replace(cfg.route as never)}
-          disabled={!canEnterWorkspace}
-        >
-          <MaterialIcons name={cfg.icon as never} size={22} color="#1a0d06" />
-          <Text style={styles.enterBtnText}>{cfg.label}</Text>
-          <MaterialIcons name="arrow-forward" size={20} color="#1a0d06" />
-        </Pressable>
+        {!canEnterWorkspace ? <Text style={styles.errorText}>Your role has business access but no active workspace. Contact your admin.</Text> : null}
+        {primaryWorkspace ? (
+          <Pressable
+            style={[styles.enterBtn, { backgroundColor: primaryWorkspace.color }, !primaryWorkspace.enabled && { opacity: 0.5 }]}
+            onPress={() => primaryWorkspace.enabled && router.replace(primaryWorkspace.route as never)}
+            disabled={!primaryWorkspace.enabled}
+          >
+            <MaterialIcons name={primaryWorkspace.icon as never} size={22} color="#1a0d06" />
+            <Text style={styles.enterBtnText}>{primaryWorkspace.label}</Text>
+            <MaterialIcons name="arrow-forward" size={20} color="#1a0d06" />
+          </Pressable>
+        ) : null}
+
+        <View style={styles.workspaceSection}>
+          <Text style={styles.workspaceTitle}>Assigned Workspaces</Text>
+          {workspaces.length === 0 ? (
+            <Text style={styles.errorText}>No business workspace is currently assigned to this account.</Text>
+          ) : (
+            workspaces.map((workspace) => (
+              <Pressable
+                key={workspace.id}
+                style={[styles.workspaceCard, { borderColor: workspace.color }, !workspace.enabled && styles.workspaceCardDisabled]}
+                onPress={() => workspace.enabled && router.replace(workspace.route as never)}
+                disabled={!workspace.enabled}
+              >
+                <View style={[styles.workspaceIcon, { backgroundColor: `${workspace.color}22` }]}>
+                  <MaterialIcons name={workspace.icon as never} size={20} color={workspace.color} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.workspaceLabel}>{workspace.label}</Text>
+                  <Text style={styles.workspaceMeta}>{workspace.enabled ? workspace.description : workspace.blockedReason}</Text>
+                </View>
+                <MaterialIcons name={workspace.enabled ? "arrow-forward" : "lock-outline"} size={18} color={workspace.color} />
+              </Pressable>
+            ))
+          )}
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -129,5 +155,12 @@ const styles = StyleSheet.create({
   roleName: { color: "#ffd4bd", fontSize: 18, fontWeight: "900", marginTop: 2 },
   restaurantName: { color: "#805032", fontSize: 13, marginTop: 2 },
   enterBtn: { borderRadius: 999, paddingVertical: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
-  enterBtnText: { color: "#1a0d06", fontWeight: "900", fontSize: 17 }
+  enterBtnText: { color: "#1a0d06", fontWeight: "900", fontSize: 17 },
+  workspaceSection: { marginTop: 24, gap: 10 },
+  workspaceTitle: { color: "#ffd4bd", fontSize: 16, fontWeight: "900" },
+  workspaceCard: { backgroundColor: "#2a1508", borderRadius: 18, borderWidth: 1, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  workspaceCardDisabled: { opacity: 0.7 },
+  workspaceIcon: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  workspaceLabel: { color: "#ffd4bd", fontSize: 15, fontWeight: "800" },
+  workspaceMeta: { color: "#805032", fontSize: 12, marginTop: 2 }
 });

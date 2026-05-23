@@ -10,9 +10,9 @@ import { useBusinessProfile } from "@/lib/useBusinessProfile";
 import { BusinessAccessGuard } from "@/components/BusinessAccessGuard";
 
 export default function KitchenProfileScreen() {
-  const { profile, loading, error } = useBusinessProfile();
+  const { profile } = useBusinessProfile();
   return (
-    <BusinessAccessGuard permission="business_menu" role="kitchen_owner" profile={profile} loading={loading} error={error}>
+    <BusinessAccessGuard permission="business_menu" requireRestaurant>
       <KitchenProfileContent profile={profile} />
     </BusinessAccessGuard>
   );

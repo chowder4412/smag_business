@@ -22,9 +22,9 @@ type Order = {
 };
 
 export default function KitchenStaffDashboard() {
-  const { profile, loading, error } = useBusinessProfile();
+  const { profile } = useBusinessProfile();
   return (
-    <BusinessAccessGuard permission="business_orders" role="kitchen_staff" profile={profile} loading={loading} error={error}>
+    <BusinessAccessGuard permission="business_orders">
       <KitchenStaffDashboardContent profile={profile} />
     </BusinessAccessGuard>
   );

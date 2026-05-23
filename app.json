@@ -16,8 +16,10 @@
     },
     "ios": {
       "bundleIdentifier": "com.smag.business",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Smag Business uses your location to update delivery tracking."
+        "NSLocationWhenInUseUsageDescription": "Smag Business uses your location to update delivery tracking.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {

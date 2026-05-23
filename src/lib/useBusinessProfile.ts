@@ -1,14 +1,7 @@
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { useCallback, useEffect, useState } from "react";
 import { db, getCurrentUser } from "./firebase";
-
-export type BusinessRole =
-  | "driver"
-  | "kitchen_staff"
-  | "kitchen_owner"
-  | "concierge"
-  | "manager"
-  | "unknown";
+import { hasBusinessPermission as hasPermission, resolveBusinessRole, type BusinessRole } from "./businessAccess";
 
 export type BusinessProfile = {
   uid: string;
@@ -30,98 +23,142 @@ export function useBusinessProfile(): { profile: BusinessProfile | null; loading
   const retry = useCallback(() => {
     setError(null);
     setLoading(true);
-    setRetryCount(c => c + 1);
+    setRetryCount((count) => count + 1);
   }, []);
 
   useEffect(() => {
     const user = getCurrentUser();
-    if (!user) { setLoading(false); return; }
+    if (!user) {
+      setLoading(false);
+      return;
+    }
 
     let active = true;
-    const unsubs: (() => void)[] = [];
+    const unsubs: Array<() => void> = [];
+
+    const applyEmployeeAccess = (
+      empData: Record<string, unknown>,
+      roleData?: Record<string, unknown> | null
+    ) => {
+      if (!active) return;
+
+      if (String(empData.status ?? "active") !== "active") {
+        setProfile(null);
+        setError("Your business app access has been suspended. Contact your admin.");
+        setLoading(false);
+        return;
+      }
+
+      const roleId = String(empData.roleId ?? "");
+      const restaurantId = String(empData.restaurantId ?? "") || undefined;
+      const restaurantName = String(empData.restaurantName ?? "") || undefined;
+      const roleName = String(roleData?.name ?? "").toLowerCase();
+      const permissions = Array.isArray(roleData?.permissions) ? roleData.permissions.map(String) : [];
+
+      if (!hasPermission(permissions, "business_access")) {
+        setProfile(null);
+        setError("Your role is not assigned to the business app. Contact your admin.");
+        setLoading(false);
+        return;
+      }
+
+      setError(null);
+      setProfile({
+        uid: user.uid,
+        name: String(empData.name ?? user.email ?? ""),
+        email: String(empData.email ?? user.email ?? ""),
+        role: resolveBusinessRole(roleName, permissions, { restaurantId }),
+        permissions,
+        restaurantId,
+        restaurantName,
+        roleId
+      });
+      setLoading(false);
+    };
 
     void (async () => {
       try {
-        // Check kitchen_owners first
-        const kitchenOwnerSnap = await getDoc(doc(db, "kitchen_owners", user.uid));
+        const kitchenOwnerRef = doc(db, "kitchen_owners", user.uid);
+        const kitchenOwnerSnap = await getDoc(kitchenOwnerRef);
         if (kitchenOwnerSnap.exists() && active) {
-          const d = kitchenOwnerSnap.data();
+          const data = kitchenOwnerSnap.data();
           setProfile({
             uid: user.uid,
-            name: String(d.name ?? user.email ?? ""),
-            email: String(d.email ?? user.email ?? ""),
+            name: String(data.name ?? user.email ?? ""),
+            email: String(data.email ?? user.email ?? ""),
             role: "kitchen_owner",
             permissions: ["business_access", "business_orders", "business_menu"],
-            restaurantId: String(d.restaurantId ?? ""),
-            restaurantName: String(d.restaurantName ?? "")
+            restaurantId: String(data.restaurantId ?? "") || undefined,
+            restaurantName: String(data.restaurantName ?? "") || undefined
           });
           setLoading(false);
-          // Live-listen for kitchen_owner profile changes (e.g. restaurantName update)
-          unsubs.push(onSnapshot(doc(db, "kitchen_owners", user.uid), (snap) => {
+          unsubs.push(onSnapshot(kitchenOwnerRef, (snap) => {
             if (!snap.exists() || !active) return;
-            const data = snap.data();
-            setProfile(prev => prev ? {
+            const next = snap.data();
+            setProfile((prev) => prev ? {
               ...prev,
-              name: String(data.name ?? prev.name),
-              restaurantName: String(data.restaurantName ?? prev.restaurantName ?? "")
+              name: String(next.name ?? prev.name),
+              restaurantId: String(next.restaurantId ?? prev.restaurantId ?? "") || undefined,
+              restaurantName: String(next.restaurantName ?? prev.restaurantName ?? "") || undefined
             } : prev);
           }));
           return;
         }
 
-        // Check employees
         let employeeDoc = await getDoc(doc(db, "employees", user.uid));
         if (!employeeDoc.exists()) {
-          const { getDocs, collection, query, where } = await import("firebase/firestore");
-          const empSnap = await getDocs(query(collection(db, "employees"), where("uid", "==", user.uid)));
-          employeeDoc = empSnap.docs[0] ?? employeeDoc;
+          const { collection, getDocs, query, where } = await import("firebase/firestore");
+          const employeeMatches = await getDocs(query(collection(db, "employees"), where("uid", "==", user.uid)));
+          employeeDoc = employeeMatches.docs[0] ?? employeeDoc;
         }
 
         if (employeeDoc.exists() && active) {
-          const empData = employeeDoc.data();
-          if (String(empData.status ?? "active") !== "active") {
-            setError("Your business app access is suspended. Contact your admin.");
-            setLoading(false);
-            return;
-          }
+          const employeeRef = doc(db, "employees", employeeDoc.id);
+          let latestEmployeeData = employeeDoc.data();
+          let latestRoleId = "";
+          let roleUnsub: (() => void) | null = null;
 
-          const roleId = String(empData.roleId ?? "");
-          let roleName = "unknown";
-          let permissions: string[] = [];
-          if (roleId) {
-            const roleSnap = await getDoc(doc(db, "roles", roleId));
-            if (roleSnap.exists()) {
-              const roleData = roleSnap.data();
-              roleName = String(roleData.name ?? "").toLowerCase();
-              permissions = Array.isArray(roleData.permissions) ? roleData.permissions.map(String) : [];
+          const bindRoleListener = (roleId: string) => {
+            if (roleId === latestRoleId) return;
+            roleUnsub?.();
+            latestRoleId = roleId;
+
+            if (!roleId) {
+              applyEmployeeAccess(latestEmployeeData);
+              roleUnsub = null;
+              return;
             }
-          }
 
-          if (!permissions.includes("business_access")) {
-            setError("Your role is not assigned to the business app. Contact your admin.");
-            setLoading(false);
-            return;
-          }
+            roleUnsub = onSnapshot(doc(db, "roles", roleId), (roleSnap) => {
+              applyEmployeeAccess(latestEmployeeData, roleSnap.exists() ? roleSnap.data() : null);
+            }, (err) => {
+              if (!active) return;
+              setError((err as Error).message ?? "Failed to load your role.");
+              setLoading(false);
+            });
+          };
 
-          const role = resolveRole(roleName, permissions);
-          setProfile({
-            uid: user.uid,
-            name: String(empData.name ?? user.email ?? ""),
-            email: String(empData.email ?? user.email ?? ""),
-            role,
-            permissions,
-            roleId
-          });
-          setLoading(false);
+          bindRoleListener(String(latestEmployeeData.roleId ?? ""));
 
-          // Live-listen for suspension — kicks user out immediately if admin suspends them
-          unsubs.push(onSnapshot(doc(db, "employees", employeeDoc.id), (snap) => {
-            if (!snap.exists() || !active) return;
-            if (snap.data().status !== "active") {
+          unsubs.push(onSnapshot(employeeRef, (snap) => {
+            if (!snap.exists() || !active) {
               setProfile(null);
-              setError("Your business app access has been suspended. Contact your admin.");
+              setError("Your employee record could not be found. Contact your admin.");
+              setLoading(false);
+              return;
             }
+
+            latestEmployeeData = snap.data();
+            bindRoleListener(String(latestEmployeeData.roleId ?? ""));
+            if (!String(latestEmployeeData.roleId ?? "")) {
+              applyEmployeeAccess(latestEmployeeData);
+            }
+          }, (err) => {
+            if (!active) return;
+            setError((err as Error).message ?? "Failed to load your employee access.");
+            setLoading(false);
           }));
+          unsubs.push(() => roleUnsub?.());
           return;
         }
 
@@ -139,7 +176,7 @@ export function useBusinessProfile(): { profile: BusinessProfile | null; loading
 
     return () => {
       active = false;
-      unsubs.forEach(u => u());
+      unsubs.forEach((unsub) => unsub());
     };
   }, [retryCount]);
 
@@ -147,15 +184,5 @@ export function useBusinessProfile(): { profile: BusinessProfile | null; loading
 }
 
 export function hasBusinessPermission(profile: BusinessProfile | null, permission: string): boolean {
-  return Boolean(profile?.permissions.includes(permission));
-}
-
-function resolveRole(roleName: string, permissions: string[]): BusinessRole {
-  const n = roleName.toLowerCase();
-  if (permissions.includes("business_driver") || n.includes("driver") || n.includes("delivery")) return "driver";
-  if (permissions.includes("business_menu") || (n.includes("kitchen") && n.includes("staff"))) return "kitchen_staff";
-  if (permissions.includes("business_support") || n.includes("concierge") || n.includes("support")) return "concierge";
-  if (permissions.includes("business_team") || n.includes("manager")) return "manager";
-  if (permissions.includes("business_orders")) return "kitchen_staff";
-  return "unknown";
+  return Boolean(profile && hasPermission(profile.permissions, permission));
 }

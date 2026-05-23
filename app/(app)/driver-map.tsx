@@ -27,7 +27,7 @@ const DEFAULT_DELIVERY = { latitude: 6.4350, longitude: 3.4300 };
 
 export default function DriverMapScreen() {
   return (
-    <BusinessAccessGuard permission="business_driver" role="driver">
+    <BusinessAccessGuard permission="business_driver">
       <DriverMapContent />
     </BusinessAccessGuard>
   );

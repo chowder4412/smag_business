@@ -1,0 +1,264 @@
+[debug] [2026-05-12T18:31:47.399Z] ----------------------------------------------------------------------
+[debug] [2026-05-12T18:31:47.460Z] Command:       C:\Program Files\node-v24.15.0-win-x64\node-v24.15.0-win-x64\node.exe C:\Users\HP\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js projects:list
+[debug] [2026-05-12T18:31:47.461Z] CLI Version:   15.16.0
+[debug] [2026-05-12T18:31:47.461Z] Platform:      win32
+[debug] [2026-05-12T18:31:47.462Z] Node Version:  v24.15.0
+[debug] [2026-05-12T18:31:47.477Z] Time:          Tue May 12 2026 19:31:47 GMT+0100 (West Africa Time)
+[debug] [2026-05-12T18:31:47.478Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-12T18:31:47.490Z] >>> [apiv2][query] GET https://firebase-public.firebaseio.com/cli.json [none]
+[debug] [2026-05-12T18:31:47.755Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-12T18:31:47.757Z] > authorizing via signed-in user (mustealawal@gmail.com)
+[debug] [2026-05-12T18:31:47.770Z] Checked if tokens are valid: false, expires at: 1778274218020
+[debug] [2026-05-12T18:31:47.771Z] Checked if tokens are valid: false, expires at: 1778274218020
+[debug] [2026-05-12T18:31:47.771Z] > refreshing access token with scopes: []
+[debug] [2026-05-12T18:31:47.775Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-05-12T18:31:47.776Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-05-12T18:31:48.272Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2026-05-12T18:31:48.273Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-05-12T18:31:48.472Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects pageSize=1000
+[debug] [2026-05-12T18:31:48.480Z] <<< [apiv2][status] GET https://firebase-public.firebaseio.com/cli.json 200
+[debug] [2026-05-12T18:31:48.480Z] <<< [apiv2][body] GET https://firebase-public.firebaseio.com/cli.json {"cloudBuildErrorAfter":1594252800000,"cloudBuildWarnAfter":1590019200000,"defaultNode10After":1594252800000,"minVersion":"3.0.5","node8DeploysDisabledAfter":1613390400000,"node8RuntimeDisabledAfter":1615809600000,"node8WarnAfter":1600128000000}
+[debug] [2026-05-12T18:31:49.625Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects 200
+[debug] [2026-05-12T18:31:49.625Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects [omitted]
+[info] ┌──────────────────────┬────────────────────────────┬────────────────┬──────────────────────┐
+│ Project Display Name │ Project ID                 │ Project Number │ Resource Location ID │
+├──────────────────────┼────────────────────────────┼────────────────┼──────────────────────┤
+│ Aegis AI Guard       │ aegis-ai-guard             │ 662641033139   │ [Not specified]      │
+├──────────────────────┼────────────────────────────┼────────────────┼──────────────────────┤
+│ ovomonie             │ gen-lang-client-0561227033 │ 75518814362    │ [Not specified]      │
+├──────────────────────┼────────────────────────────┼────────────────┼──────────────────────┤
+│ smag                 │ smag-12fe9                 │ 96147639067    │ [Not specified]      │
+└──────────────────────┴────────────────────────────┴────────────────┴──────────────────────┘
+[info] 
+[info] 3 project(s) total.
+[debug] [2026-05-12T18:40:20.795Z] ----------------------------------------------------------------------
+[debug] [2026-05-12T18:40:20.804Z] Command:       C:\Program Files\node-v24.15.0-win-x64\node-v24.15.0-win-x64\node.exe C:\Users\HP\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js use smag-12fe9
+[debug] [2026-05-12T18:40:20.805Z] CLI Version:   15.16.0
+[debug] [2026-05-12T18:40:20.805Z] Platform:      win32
+[debug] [2026-05-12T18:40:20.805Z] Node Version:  v24.15.0
+[debug] [2026-05-12T18:40:20.806Z] Time:          Tue May 12 2026 19:40:20 GMT+0100 (West Africa Time)
+[debug] [2026-05-12T18:40:20.806Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-12T18:40:20.947Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-12T18:40:20.951Z] > authorizing via signed-in user (mustealawal@gmail.com)
+[error] 
+[error] Error: firebase use must be run from a Firebase project directory.
+
+Run firebase init to start a project directory in the current folder.
+[debug] [2026-05-12T18:42:06.386Z] ----------------------------------------------------------------------
+[debug] [2026-05-12T18:42:06.393Z] Command:       C:\Program Files\node-v24.15.0-win-x64\node-v24.15.0-win-x64\node.exe C:\Users\HP\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js apps:list --project smag-12fe9
+[debug] [2026-05-12T18:42:06.394Z] CLI Version:   15.16.0
+[debug] [2026-05-12T18:42:06.395Z] Platform:      win32
+[debug] [2026-05-12T18:42:06.396Z] Node Version:  v24.15.0
+[debug] [2026-05-12T18:42:06.396Z] Time:          Tue May 12 2026 19:42:06 GMT+0100 (West Africa Time)
+[debug] [2026-05-12T18:42:06.397Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-12T18:42:08.610Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-12T18:42:08.612Z] > authorizing via signed-in user (mustealawal@gmail.com)
+[debug] [2026-05-12T18:42:08.631Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:42:08.631Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:42:08.636Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/smag-12fe9:searchApps pageSize=100
+[debug] [2026-05-12T18:42:09.555Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/smag-12fe9:searchApps 200
+[debug] [2026-05-12T18:42:09.555Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/smag-12fe9:searchApps {"apps":[{"name":"projects/smag-12fe9/androidApps/1:96147639067:android:c974bdfb3c9fc7cc6ca1be","displayName":"smag-android","platform":"ANDROID","appId":"1:96147639067:android:c974bdfb3c9fc7cc6ca1be","namespace":"com.smag.mobile","apiKeyId":"badd237b-60ad-48ec-b6ee-fef89f88f7bb","state":"ACTIVE","expireTime":"1970-01-01T00:00:00Z"},{"name":"projects/smag-12fe9/androidApps/1:96147639067:android:ced85a8da9f8d4d76ca1be","displayName":"smag-business-android","platform":"ANDROID","appId":"1:96147639067:android:ced85a8da9f8d4d76ca1be","namespace":"com.smag.business","apiKeyId":"badd237b-60ad-48ec-b6ee-fef89f88f7bb","state":"ACTIVE","expireTime":"1970-01-01T00:00:00Z"},{"name":"projects/smag-12fe9/iosApps/1:96147639067:ios:70e571711859505e6ca1be","displayName":"smag-ios","platform":"IOS","appId":"1:96147639067:ios:70e571711859505e6ca1be","namespace":"com.smag.mobile","apiKeyId":"36b83921-c283-4888-a3ba-949f0bbe6f9b","state":"ACTIVE","expireTime":"1970-01-01T00:00:00Z"},{"name":"projects/smag-12fe9/webApps/1:96147639067:web:3a495ca7cbd5cee06ca1be","displayName":"smag-web","platform":"WEB","appId":"1:96147639067:web:3a495ca7cbd5cee06ca1be","namespace":"MjA0NzkzOWEtMWU5NC00Y2RhLTllM2YtOTU3ZjU4NmEwOWU3","apiKeyId":"a5228bb5-2948-4d4b-8bcd-c40aad231f81","state":"ACTIVE","expireTime":"1970-01-01T00:00:00Z"}]}
+[info] ┌───────────────────────┬──────────────────────────────────────────────┬──────────┐
+│ App Display Name      │ App ID                                       │ Platform │
+├───────────────────────┼──────────────────────────────────────────────┼──────────┤
+│ smag-android          │ 1:96147639067:android:c974bdfb3c9fc7cc6ca1be │ ANDROID  │
+├───────────────────────┼──────────────────────────────────────────────┼──────────┤
+│ smag-business-android │ 1:96147639067:android:ced85a8da9f8d4d76ca1be │ ANDROID  │
+├───────────────────────┼──────────────────────────────────────────────┼──────────┤
+│ smag-ios              │ 1:96147639067:ios:70e571711859505e6ca1be     │ IOS      │
+├───────────────────────┼──────────────────────────────────────────────┼──────────┤
+│ smag-web              │ 1:96147639067:web:3a495ca7cbd5cee06ca1be     │ WEB      │
+└───────────────────────┴──────────────────────────────────────────────┴──────────┘
+[info] 
+[info] 4 app(s) total.
+[debug] [2026-05-12T18:42:22.674Z] ----------------------------------------------------------------------
+[debug] [2026-05-12T18:42:22.684Z] Command:       C:\Program Files\node-v24.15.0-win-x64\node-v24.15.0-win-x64\node.exe C:\Users\HP\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js apps:sdkconfig ANDROID 1:96147639067:android:ced85a8da9f8d4d76ca1be --project smag-12fe9
+[debug] [2026-05-12T18:42:22.686Z] CLI Version:   15.16.0
+[debug] [2026-05-12T18:42:22.687Z] Platform:      win32
+[debug] [2026-05-12T18:42:22.688Z] Node Version:  v24.15.0
+[debug] [2026-05-12T18:42:22.688Z] Time:          Tue May 12 2026 19:42:22 GMT+0100 (West Africa Time)
+[debug] [2026-05-12T18:42:22.689Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-12T18:42:22.874Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-12T18:42:22.878Z] > authorizing via signed-in user (mustealawal@gmail.com)
+[debug] [2026-05-12T18:42:22.909Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:42:22.918Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:42:22.924Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/-/androidApps/1:96147639067:android:ced85a8da9f8d4d76ca1be/config [none]
+[debug] [2026-05-12T18:42:24.659Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/-/androidApps/1:96147639067:android:ced85a8da9f8d4d76ca1be/config 200
+[debug] [2026-05-12T18:42:24.660Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/-/androidApps/1:96147639067:android:ced85a8da9f8d4d76ca1be/config {"configFilename":"google-services.json","configFileContents":"ewogICJwcm9qZWN0X2luZm8iOiB7CiAgICAicHJvamVjdF9udW1iZXIiOiAiOTYxNDc2MzkwNjciLAogICAgInByb2plY3RfaWQiOiAic21hZy0xMmZlOSIsCiAgICAic3RvcmFnZV9idWNrZXQiOiAic21hZy0xMmZlOS5maXJlYmFzZXN0b3JhZ2UuYXBwIgogIH0sCiAgImNsaWVudCI6IFsKICAgIHsKICAgICAgImNsaWVudF9pbmZvIjogewogICAgICAgICJtb2JpbGVzZGtfYXBwX2lkIjogIjE6OTYxNDc2MzkwNjc6YW5kcm9pZDpjZWQ4NWE4ZGE5ZjhkNGQ3NmNhMWJlIiwKICAgICAgICAiYW5kcm9pZF9jbGllbnRfaW5mbyI6IHsKICAgICAgICAgICJwYWNrYWdlX25hbWUiOiAiY29tLnNtYWcuYnVzaW5lc3MiCiAgICAgICAgfQogICAgICB9LAogICAgICAib2F1dGhfY2xpZW50IjogWwogICAgICAgIHsKICAgICAgICAgICJjbGllbnRfaWQiOiAiOTYxNDc2MzkwNjctbXJlYXFwdTBvY2VwZjF0MmNiMmxvMnZ1OTRrdTI3aXMuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLAogICAgICAgICAgImNsaWVudF90eXBlIjogMwogICAgICAgIH0KICAgICAgXSwKICAgICAgImFwaV9rZXkiOiBbCiAgICAgICAgewogICAgICAgICAgImN1cnJlbnRfa2V5IjogIkFJemFTeUJNdDQ0MkZaekN2cjVpVnkzQjdhb2xHbHItRVRDckpJUSIKICAgICAgICB9CiAgICAgIF0sCiAgICAgICJzZXJ2aWNlcyI6IHsKICAgICAgICAiYXBwaW52aXRlX3NlcnZpY2UiOiB7CiAgICAgICAgICAib3RoZXJfcGxhdGZvcm1fb2F1dGhfY2xpZW50IjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgImNsaWVudF9pZCI6ICI5NjE0NzYzOTA2Ny1tcmVhcXB1MG9jZXBmMXQyY2IybG8ydnU5NGt1Mjdpcy5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsCiAgICAgICAgICAgICAgImNsaWVudF90eXBlIjogMwogICAgICAgICAgICB9LAogICAgICAgICAgICB7CiAgICAgICAgICAgICAgImNsaWVudF9pZCI6ICI5NjE0NzYzOTA2Ny04Z2QxdnBwdWdycm50b3I2ZmRsazVsMWhocjMwc2MxMy5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsCiAgICAgICAgICAgICAgImNsaWVudF90eXBlIjogMiwKICAgICAgICAgICAgICAiaW9zX2luZm8iOiB7CiAgICAgICAgICAgICAgICAiYnVuZGxlX2lkIjogImNvbS5zbWFnLm1vYmlsZSIKICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgIF0KICAgICAgICB9CiAgICAgIH0KICAgIH0sCiAgICB7CiAgICAgICJjbGllbnRfaW5mbyI6IHsKICAgICAgICAibW9iaWxlc2RrX2FwcF9pZCI6ICIxOjk2MTQ3NjM5MDY3OmFuZHJvaWQ6Yzk3NGJkZmIzYzlmYzdjYzZjYTFiZSIsCiAgICAgICAgImFuZHJvaWRfY2xpZW50X2luZm8iOiB7CiAgICAgICAgICAicGFja2FnZV9uYW1lIjogImNvbS5zbWFnLm1vYmlsZSIKICAgICAgICB9CiAgICAgIH0sCiAgICAgICJvYXV0aF9jbGllbnQiOiBbCiAgICAgICAgewogICAgICAgICAgImNsaWVudF9pZCI6ICI5NjE0NzYzOTA2Ny1pbGc0dTZhMXBhZDVncTk5dG0xMGo4aWo5OHRlMHM1cS5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsCiAgICAgICAgICAiY2xpZW50X3R5cGUiOiAxLAogICAgICAgICAgImFuZHJvaWRfaW5mbyI6IHsKICAgICAgICAgICAgInBhY2thZ2VfbmFtZSI6ICJjb20uc21hZy5tb2JpbGUiLAogICAgICAgICAgICAiY2VydGlmaWNhdGVfaGFzaCI6ICJkMzgxMmU0M2ZhYzI3M2ZiNmFhNzU0YjU1MGFhNzA0MjE3ZjZjMGU3IgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImNsaWVudF9pZCI6ICI5NjE0NzYzOTA2Ny1tcmVhcXB1MG9jZXBmMXQyY2IybG8ydnU5NGt1Mjdpcy5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsCiAgICAgICAgICAiY2xpZW50X3R5cGUiOiAzCiAgICAgICAgfQogICAgICBdLAogICAgICAiYXBpX2tleSI6IFsKICAgICAgICB7CiAgICAgICAgICAiY3VycmVudF9rZXkiOiAiQUl6YVN5Qk10NDQyRlp6Q3ZyNWlWeTNCN2FvbEdsci1FVENySklRIgogICAgICAgIH0KICAgICAgXSwKICAgICAgInNlcnZpY2VzIjogewogICAgICAgICJhcHBpbnZpdGVfc2VydmljZSI6IHsKICAgICAgICAgICJvdGhlcl9wbGF0Zm9ybV9vYXV0aF9jbGllbnQiOiBbCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAiY2xpZW50X2lkIjogIjk2MTQ3NjM5MDY3LW1yZWFxcHUwb2NlcGYxdDJjYjJsbzJ2dTk0a3UyN2lzLmFwcHMuZ29vZ2xldXNlcmNvbnRlbnQuY29tIiwKICAgICAgICAgICAgICAiY2xpZW50X3R5cGUiOiAzCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAiY2xpZW50X2lkIjogIjk2MTQ3NjM5MDY3LThnZDF2cHB1Z3JybnRvcjZmZGxrNWwxaGhyMzBzYzEzLmFwcHMuZ29vZ2xldXNlcmNvbnRlbnQuY29tIiwKICAgICAgICAgICAgICAiY2xpZW50X3R5cGUiOiAyLAogICAgICAgICAgICAgICJpb3NfaW5mbyI6IHsKICAgICAgICAgICAgICAgICJidW5kbGVfaWQiOiAiY29tLnNtYWcubW9iaWxlIgogICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgXQogICAgICAgIH0KICAgICAgfQogICAgfQogIF0sCiAgImNvbmZpZ3VyYXRpb25fdmVyc2lvbiI6ICIxIgp9"}
+[info] {
+  "project_info": {
+    "project_number": "96147639067",
+    "project_id": "smag-12fe9",
+    "storage_bucket": "smag-12fe9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:96147639067:android:ced85a8da9f8d4d76ca1be",
+        "android_client_info": {
+          "package_name": "com.smag.business"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "96147639067-mreaqpu0ocepf1t2cb2lo2vu94ku27is.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMt442FZzCvr5iVy3B7aolGlr-ETCrJIQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "96147639067-mreaqpu0ocepf1t2cb2lo2vu94ku27is.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "96147639067-8gd1vppugrrntor6fdlk5l1hhr30sc13.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.smag.mobile"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:96147639067:android:c974bdfb3c9fc7cc6ca1be",
+        "android_client_info": {
+          "package_name": "com.smag.mobile"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "96147639067-ilg4u6a1pad5gq99tm10j8ij98te0s5q.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.smag.mobile",
+            "certificate_hash": "d3812e43fac273fb6aa754b550aa704217f6c0e7"
+          }
+        },
+        {
+          "client_id": "96147639067-mreaqpu0ocepf1t2cb2lo2vu94ku27is.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMt442FZzCvr5iVy3B7aolGlr-ETCrJIQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "96147639067-mreaqpu0ocepf1t2cb2lo2vu94ku27is.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "96147639067-8gd1vppugrrntor6fdlk5l1hhr30sc13.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.smag.mobile"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
+[debug] [2026-05-12T18:44:32.839Z] ----------------------------------------------------------------------
+[debug] [2026-05-12T18:44:32.847Z] Command:       C:\Program Files\node-v24.15.0-win-x64\node-v24.15.0-win-x64\node.exe C:\Users\HP\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js apps:create IOS smag-business-ios --bundle-id com.smag.business --project smag-12fe9
+[debug] [2026-05-12T18:44:32.848Z] CLI Version:   15.16.0
+[debug] [2026-05-12T18:44:32.849Z] Platform:      win32
+[debug] [2026-05-12T18:44:32.849Z] Node Version:  v24.15.0
+[debug] [2026-05-12T18:44:32.849Z] Time:          Tue May 12 2026 19:44:32 GMT+0100 (West Africa Time)
+[debug] [2026-05-12T18:44:32.850Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-12T18:44:33.030Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-12T18:44:33.032Z] > authorizing via signed-in user (mustealawal@gmail.com)
+[info] Create your IOS app in project smag-12fe9:
+[debug] [2026-05-12T18:44:33.056Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:33.057Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:33.070Z] >>> [apiv2][query] POST https://firebase.googleapis.com/v1beta1/projects/smag-12fe9/iosApps [none]
+[debug] [2026-05-12T18:44:33.074Z] >>> [apiv2][body] POST https://firebase.googleapis.com/v1beta1/projects/smag-12fe9/iosApps {"displayName":"smag-business-ios","bundleId":"com.smag.business"}
+[debug] [2026-05-12T18:44:35.118Z] <<< [apiv2][status] POST https://firebase.googleapis.com/v1beta1/projects/smag-12fe9/iosApps 200
+[debug] [2026-05-12T18:44:35.119Z] <<< [apiv2][body] POST https://firebase.googleapis.com/v1beta1/projects/smag-12fe9/iosApps {"name":"operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0"}
+[debug] [2026-05-12T18:44:35.122Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:35.123Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:35.124Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 [none]
+[debug] [2026-05-12T18:44:35.552Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 200
+[debug] [2026-05-12T18:44:35.552Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 {"name":"operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0"}
+[debug] [2026-05-12T18:44:36.064Z] [Create iOS app Poller] Retrying task index 0
+[debug] [2026-05-12T18:44:36.066Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:36.067Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:36.067Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 [none]
+[debug] [2026-05-12T18:44:36.485Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 200
+[debug] [2026-05-12T18:44:36.485Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 {"name":"operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0"}
+[debug] [2026-05-12T18:44:37.496Z] [Create iOS app Poller] Retrying task index 0
+[debug] [2026-05-12T18:44:37.497Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:37.497Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:37.498Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 [none]
+[debug] [2026-05-12T18:44:38.081Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 200
+[debug] [2026-05-12T18:44:38.081Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 {"name":"operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0"}
+[debug] [2026-05-12T18:44:40.088Z] [Create iOS app Poller] Retrying task index 0
+[debug] [2026-05-12T18:44:40.088Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:40.089Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:40.091Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 [none]
+[debug] [2026-05-12T18:44:40.666Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 200
+[debug] [2026-05-12T18:44:40.667Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0 {"name":"operations/workflows/MjUxZjY1YmYtMWMyOS00MGIxLWFiYTYtNWQyOTAwODRiYTI0","done":true,"response":{"@type":"type.googleapis.com/google.firebase.service.v1beta1.IosApp","name":"projects/smag-12fe9/iosApps/1:96147639067:ios:b212296f6ebe515a6ca1be","appId":"1:96147639067:ios:b212296f6ebe515a6ca1be","displayName":"smag-business-ios","projectId":"smag-12fe9","bundleId":"com.smag.business","apiKeyId":"36b83921-c283-4888-a3ba-949f0bbe6f9b","state":"ACTIVE","expireTime":"1970-01-01T00:00:00Z","etag":"1_9b236c04-5d41-4ec3-971e-0941caa7c5e5"}}
+[info] 
+[info] 🎉🎉🎉 Your Firebase IOS App is ready! 🎉🎉🎉
+[info] 
+[info] App information:
+[info]   - App ID: 1:96147639067:ios:b212296f6ebe515a6ca1be
+[info]   - Display name: smag-business-ios
+[info]   - Bundle ID: com.smag.business
+[info] 
+[info] You can run this command to print out your new app's Google Services config:
+[info]   firebase apps:sdkconfig IOS 1:96147639067:ios:b212296f6ebe515a6ca1be
+[debug] [2026-05-12T18:44:54.075Z] ----------------------------------------------------------------------
+[debug] [2026-05-12T18:44:54.086Z] Command:       C:\Program Files\node-v24.15.0-win-x64\node-v24.15.0-win-x64\node.exe C:\Users\HP\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js apps:sdkconfig IOS 1:96147639067:ios:b212296f6ebe515a6ca1be --project smag-12fe9 --out GoogleService-Info.plist
+[debug] [2026-05-12T18:44:54.088Z] CLI Version:   15.16.0
+[debug] [2026-05-12T18:44:54.088Z] Platform:      win32
+[debug] [2026-05-12T18:44:54.089Z] Node Version:  v24.15.0
+[debug] [2026-05-12T18:44:54.090Z] Time:          Tue May 12 2026 19:44:54 GMT+0100 (West Africa Time)
+[debug] [2026-05-12T18:44:54.090Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-12T18:44:54.209Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-12T18:44:54.212Z] > authorizing via signed-in user (mustealawal@gmail.com)
+[debug] [2026-05-12T18:44:54.229Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:54.231Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:44:54.245Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/-/iosApps/1:96147639067:ios:b212296f6ebe515a6ca1be/config [none]
+[debug] [2026-05-12T18:44:55.907Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/-/iosApps/1:96147639067:ios:b212296f6ebe515a6ca1be/config 200
+[debug] [2026-05-12T18:44:55.907Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/-/iosApps/1:96147639067:ios:b212296f6ebe515a6ca1be/config {"configFilename":"GoogleService-Info.plist","configFileContents":"PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCFET0NUWVBFIHBsaXN0IFBVQkxJQyAiLS8vQXBwbGUvL0RURCBQTElTVCAxLjAvL0VOIiAiaHR0cDovL3d3dy5hcHBsZS5jb20vRFREcy9Qcm9wZXJ0eUxpc3QtMS4wLmR0ZCI+CjxwbGlzdCB2ZXJzaW9uPSIxLjAiPgo8ZGljdD4KCTxrZXk+Q0xJRU5UX0lEPC9rZXk+Cgk8c3RyaW5nPjk2MTQ3NjM5MDY3LWxrbnJtZGNucGhjYTQzczBxMjA5NGszZzdrMm5ta2JrLmFwcHMuZ29vZ2xldXNlcmNvbnRlbnQuY29tPC9zdHJpbmc+Cgk8a2V5PlJFVkVSU0VEX0NMSUVOVF9JRDwva2V5PgoJPHN0cmluZz5jb20uZ29vZ2xldXNlcmNvbnRlbnQuYXBwcy45NjE0NzYzOTA2Ny1sa25ybWRjbnBoY2E0M3MwcTIwOTRrM2c3azJubWtiazwvc3RyaW5nPgoJPGtleT5BTkRST0lEX0NMSUVOVF9JRDwva2V5PgoJPHN0cmluZz45NjE0NzYzOTA2Ny1pbGc0dTZhMXBhZDVncTk5dG0xMGo4aWo5OHRlMHM1cS5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbTwvc3RyaW5nPgoJPGtleT5BUElfS0VZPC9rZXk+Cgk8c3RyaW5nPkFJemFTeUJUTkptbUxadlZCQzMwVFRMUHFYeDVZUm5OMDBBQTFxczwvc3RyaW5nPgoJPGtleT5HQ01fU0VOREVSX0lEPC9rZXk+Cgk8c3RyaW5nPjk2MTQ3NjM5MDY3PC9zdHJpbmc+Cgk8a2V5PlBMSVNUX1ZFUlNJT048L2tleT4KCTxzdHJpbmc+MTwvc3RyaW5nPgoJPGtleT5CVU5ETEVfSUQ8L2tleT4KCTxzdHJpbmc+Y29tLnNtYWcuYnVzaW5lc3M8L3N0cmluZz4KCTxrZXk+UFJPSkVDVF9JRDwva2V5PgoJPHN0cmluZz5zbWFnLTEyZmU5PC9zdHJpbmc+Cgk8a2V5PlNUT1JBR0VfQlVDS0VUPC9rZXk+Cgk8c3RyaW5nPnNtYWctMTJmZTkuZmlyZWJhc2VzdG9yYWdlLmFwcDwvc3RyaW5nPgoJPGtleT5JU19BRFNfRU5BQkxFRDwva2V5PgoJPGZhbHNlPjwvZmFsc2U+Cgk8a2V5PklTX0FOQUxZVElDU19FTkFCTEVEPC9rZXk+Cgk8ZmFsc2U+PC9mYWxzZT4KCTxrZXk+SVNfQVBQSU5WSVRFX0VOQUJMRUQ8L2tleT4KCTx0cnVlPjwvdHJ1ZT4KCTxrZXk+SVNfR0NNX0VOQUJMRUQ8L2tleT4KCTx0cnVlPjwvdHJ1ZT4KCTxrZXk+SVNfU0lHTklOX0VOQUJMRUQ8L2tleT4KCTx0cnVlPjwvdHJ1ZT4KCTxrZXk+R09PR0xFX0FQUF9JRDwva2V5PgoJPHN0cmluZz4xOjk2MTQ3NjM5MDY3OmlvczpiMjEyMjk2ZjZlYmU1MTVhNmNhMWJlPC9zdHJpbmc+CjwvZGljdD4KPC9wbGlzdD4="}
+[info] App configuration is written in GoogleService-Info.plist
+[debug] [2026-05-12T18:45:11.192Z] ----------------------------------------------------------------------
+[debug] [2026-05-12T18:45:11.199Z] Command:       C:\Program Files\node-v24.15.0-win-x64\node-v24.15.0-win-x64\node.exe C:\Users\HP\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js apps:sdkconfig ANDROID 1:96147639067:android:ced85a8da9f8d4d76ca1be --project smag-12fe9 --out google-services.json
+[debug] [2026-05-12T18:45:11.199Z] CLI Version:   15.16.0
+[debug] [2026-05-12T18:45:11.200Z] Platform:      win32
+[debug] [2026-05-12T18:45:11.200Z] Node Version:  v24.15.0
+[debug] [2026-05-12T18:45:11.201Z] Time:          Tue May 12 2026 19:45:11 GMT+0100 (West Africa Time)
+[debug] [2026-05-12T18:45:11.201Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-05-12T18:45:11.328Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-05-12T18:45:11.331Z] > authorizing via signed-in user (mustealawal@gmail.com)
+[debug] [2026-05-12T18:45:11.358Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:45:11.359Z] Checked if tokens are valid: true, expires at: 1778614307273
+[debug] [2026-05-12T18:45:11.364Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/-/androidApps/1:96147639067:android:ced85a8da9f8d4d76ca1be/config [none]
+[debug] [2026-05-12T18:45:12.902Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/-/androidApps/1:96147639067:android:ced85a8da9f8d4d76ca1be/config 200
+[debug] [2026-05-12T18:45:12.903Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/-/androidApps/1:96147639067:android:ced85a8da9f8d4d76ca1be/config {"configFilename":"google-services.json","configFileContents":"ewogICJwcm9qZWN0X2luZm8iOiB7CiAgICAicHJvamVjdF9udW1iZXIiOiAiOTYxNDc2MzkwNjciLAogICAgInByb2plY3RfaWQiOiAic21hZy0xMmZlOSIsCiAgICAic3RvcmFnZV9idWNrZXQiOiAic21hZy0xMmZlOS5maXJlYmFzZXN0b3JhZ2UuYXBwIgogIH0sCiAgImNsaWVudCI6IFsKICAgIHsKICAgICAgImNsaWVudF9pbmZvIjogewogICAgICAgICJtb2JpbGVzZGtfYXBwX2lkIjogIjE6OTYxNDc2MzkwNjc6YW5kcm9pZDpjZWQ4NWE4ZGE5ZjhkNGQ3NmNhMWJlIiwKICAgICAgICAiYW5kcm9pZF9jbGllbnRfaW5mbyI6IHsKICAgICAgICAgICJwYWNrYWdlX25hbWUiOiAiY29tLnNtYWcuYnVzaW5lc3MiCiAgICAgICAgfQogICAgICB9LAogICAgICAib2F1dGhfY2xpZW50IjogWwogICAgICAgIHsKICAgICAgICAgICJjbGllbnRfaWQiOiAiOTYxNDc2MzkwNjctbXJlYXFwdTBvY2VwZjF0MmNiMmxvMnZ1OTRrdTI3aXMuYXBwcy5nb29nbGV1c2VyY29udGVudC5jb20iLAogICAgICAgICAgImNsaWVudF90eXBlIjogMwogICAgICAgIH0KICAgICAgXSwKICAgICAgImFwaV9rZXkiOiBbCiAgICAgICAgewogICAgICAgICAgImN1cnJlbnRfa2V5IjogIkFJemFTeUJNdDQ0MkZaekN2cjVpVnkzQjdhb2xHbHItRVRDckpJUSIKICAgICAgICB9CiAgICAgIF0sCiAgICAgICJzZXJ2aWNlcyI6IHsKICAgICAgICAiYXBwaW52aXRlX3NlcnZpY2UiOiB7CiAgICAgICAgICAib3RoZXJfcGxhdGZvcm1fb2F1dGhfY2xpZW50IjogWwogICAgICAgICAgICB7CiAgICAgICAgICAgICAgImNsaWVudF9pZCI6ICI5NjE0NzYzOTA2Ny1tcmVhcXB1MG9jZXBmMXQyY2IybG8ydnU5NGt1Mjdpcy5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsCiAgICAgICAgICAgICAgImNsaWVudF90eXBlIjogMwogICAgICAgICAgICB9LAogICAgICAgICAgICB7CiAgICAgICAgICAgICAgImNsaWVudF9pZCI6ICI5NjE0NzYzOTA2Ny04Z2QxdnBwdWdycm50b3I2ZmRsazVsMWhocjMwc2MxMy5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsCiAgICAgICAgICAgICAgImNsaWVudF90eXBlIjogMiwKICAgICAgICAgICAgICAiaW9zX2luZm8iOiB7CiAgICAgICAgICAgICAgICAiYnVuZGxlX2lkIjogImNvbS5zbWFnLm1vYmlsZSIKICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgIF0KICAgICAgICB9CiAgICAgIH0KICAgIH0sCiAgICB7CiAgICAgICJjbGllbnRfaW5mbyI6IHsKICAgICAgICAibW9iaWxlc2RrX2FwcF9pZCI6ICIxOjk2MTQ3NjM5MDY3OmFuZHJvaWQ6Yzk3NGJkZmIzYzlmYzdjYzZjYTFiZSIsCiAgICAgICAgImFuZHJvaWRfY2xpZW50X2luZm8iOiB7CiAgICAgICAgICAicGFja2FnZV9uYW1lIjogImNvbS5zbWFnLm1vYmlsZSIKICAgICAgICB9CiAgICAgIH0sCiAgICAgICJvYXV0aF9jbGllbnQiOiBbCiAgICAgICAgewogICAgICAgICAgImNsaWVudF9pZCI6ICI5NjE0NzYzOTA2Ny1pbGc0dTZhMXBhZDVncTk5dG0xMGo4aWo5OHRlMHM1cS5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsCiAgICAgICAgICAiY2xpZW50X3R5cGUiOiAxLAogICAgICAgICAgImFuZHJvaWRfaW5mbyI6IHsKICAgICAgICAgICAgInBhY2thZ2VfbmFtZSI6ICJjb20uc21hZy5tb2JpbGUiLAogICAgICAgICAgICAiY2VydGlmaWNhdGVfaGFzaCI6ICJkMzgxMmU0M2ZhYzI3M2ZiNmFhNzU0YjU1MGFhNzA0MjE3ZjZjMGU3IgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImNsaWVudF9pZCI6ICI5NjE0NzYzOTA2Ny1tcmVhcXB1MG9jZXBmMXQyY2IybG8ydnU5NGt1Mjdpcy5hcHBzLmdvb2dsZXVzZXJjb250ZW50LmNvbSIsCiAgICAgICAgICAiY2xpZW50X3R5cGUiOiAzCiAgICAgICAgfQogICAgICBdLAogICAgICAiYXBpX2tleSI6IFsKICAgICAgICB7CiAgICAgICAgICAiY3VycmVudF9rZXkiOiAiQUl6YVN5Qk10NDQyRlp6Q3ZyNWlWeTNCN2FvbEdsci1FVENySklRIgogICAgICAgIH0KICAgICAgXSwKICAgICAgInNlcnZpY2VzIjogewogICAgICAgICJhcHBpbnZpdGVfc2VydmljZSI6IHsKICAgICAgICAgICJvdGhlcl9wbGF0Zm9ybV9vYXV0aF9jbGllbnQiOiBbCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAiY2xpZW50X2lkIjogIjk2MTQ3NjM5MDY3LW1yZWFxcHUwb2NlcGYxdDJjYjJsbzJ2dTk0a3UyN2lzLmFwcHMuZ29vZ2xldXNlcmNvbnRlbnQuY29tIiwKICAgICAgICAgICAgICAiY2xpZW50X3R5cGUiOiAzCiAgICAgICAgICAgIH0sCiAgICAgICAgICAgIHsKICAgICAgICAgICAgICAiY2xpZW50X2lkIjogIjk2MTQ3NjM5MDY3LThnZDF2cHB1Z3JybnRvcjZmZGxrNWwxaGhyMzBzYzEzLmFwcHMuZ29vZ2xldXNlcmNvbnRlbnQuY29tIiwKICAgICAgICAgICAgICAiY2xpZW50X3R5cGUiOiAyLAogICAgICAgICAgICAgICJpb3NfaW5mbyI6IHsKICAgICAgICAgICAgICAgICJidW5kbGVfaWQiOiAiY29tLnNtYWcubW9iaWxlIgogICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQogICAgICAgICAgXQogICAgICAgIH0KICAgICAgfQogICAgfQogIF0sCiAgImNvbmZpZ3VyYXRpb25fdmVyc2lvbiI6ICIxIgp9"}
+[error] 
+[error] Error: google-services.json already exists

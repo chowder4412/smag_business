@@ -13,9 +13,9 @@ type Order = { id: string; restaurantName: string; status: string; total: number
 type Employee = { id: string; name: string; email: string; status: string; roleId: string };
 
 export default function ManagerDashboard() {
-  const { profile, loading, error } = useBusinessProfile();
+  const { profile } = useBusinessProfile();
   return (
-    <BusinessAccessGuard permission="business_team" role="manager" profile={profile} loading={loading} error={error}>
+    <BusinessAccessGuard permission="business_team">
       <ManagerDashboardContent profile={profile} />
     </BusinessAccessGuard>
   );
@@ -23,6 +23,7 @@ export default function ManagerDashboard() {
 
 function ManagerDashboardContent({ profile }: { profile: ReturnType<typeof useBusinessProfile>["profile"] }) {
   const router = useRouter() as { replace: (href: string) => void };
+  const canManageOrders = profile?.permissions.includes("business_orders") ?? false;
   const [tab, setTab] = useState<"orders" | "team">("orders");
   const [orders, setOrders] = useState<Order[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -107,7 +108,7 @@ function ManagerDashboardContent({ profile }: { profile: ReturnType<typeof useBu
             </View>
             <Text style={styles.restaurant}>{order.restaurantName}</Text>
             <Text style={styles.items}>{order.items?.map(i => `${i.quantity}x ${i.name}`).join(", ")}</Text>
-            {["confirmed","preparing","on_delivery"].includes(order.status) && (
+            {canManageOrders && ["confirmed","preparing","on_delivery"].includes(order.status) && (
               <View style={styles.actions}>
                 {order.status === "confirmed" && <Pressable style={[styles.btn, { backgroundColor: "#f8a91f" }]} onPress={() => updateStatus(order.id, "preparing")} disabled={updatingId !== null}><Text style={styles.btnText}>Preparing</Text></Pressable>}
                 {order.status === "preparing" && <Pressable style={[styles.btn, { backgroundColor: "#2196f3" }]} onPress={() => updateStatus(order.id, "on_delivery")} disabled={updatingId !== null}><Text style={styles.btnText}>On Delivery</Text></Pressable>}

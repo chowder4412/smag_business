@@ -11,14 +11,8 @@ import { useBusinessStore } from "@/lib/store";
 import { getDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { NetworkBanner } from "@/components/NetworkBanner";
-
-const ROLE_ROUTES: Record<string, string> = {
-  driver: "/(app)/driver",
-  kitchen_staff: "/(app)/kitchen-staff",
-  kitchen_owner: "/(app)/kitchen-owner",
-  concierge: "/(app)/concierge",
-  manager: "/(app)/manager",
-};
+import { initializeSentry, setSentryUser, clearSentryUser, addBreadcrumb } from "@/lib/sentry";
+import { getPrimaryBusinessRoute, resolveBusinessRole } from "@/lib/businessAccess";
 
 export default function RootLayout() {
   const router = useRouter() as { replace: (href: string) => void; push: (href: string) => void };
@@ -26,10 +20,16 @@ export default function RootLayout() {
   const [authReady, setAuthReady] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
-  const cachedRoleRef = useRef<string | null>(null);
+  const cachedRouteRef = useRef<string | null>(null);
 
   const stopOrderSubscriptions = useBusinessStore((s) => s.stopOrderSubscriptions);
   const flushPendingUpdates = useBusinessStore((s) => s.flushPendingUpdates);
+
+  // Initialize Sentry for error tracking
+  useEffect(() => {
+    initializeSentry();
+    addBreadcrumb('App initialized', 'app-lifecycle');
+  }, []);
 
   // Internet connectivity — show banner + flush queue on reconnect
   useEffect(() => {
@@ -58,9 +58,13 @@ export default function RootLayout() {
       setIsSignedIn(!!user);
       setAuthReady(true);
       if (user) {
+        setSentryUser(user.uid, user.email || undefined);
+        addBreadcrumb('User signed in', 'auth', 'info');
         void registerForPushNotifications();
       } else {
-        cachedRoleRef.current = null;
+        clearSentryUser();
+        addBreadcrumb('User signed out', 'auth', 'info');
+        cachedRouteRef.current = null;
         stopOrderSubscriptions();
       }
     });
@@ -72,9 +76,7 @@ export default function RootLayout() {
       (response) => {
         const data = response.notification.request.content.data as Record<string, string>;
         if (!data?.orderId) return;
-        // Route to the role-specific screen, falling back to home
-        const role = cachedRoleRef.current;
-        const target = (role && ROLE_ROUTES[role]) ?? "/(app)/home";
+        const target = cachedRouteRef.current ?? "/(app)/home";
         router.replace(target as never);
       }
     );
@@ -89,19 +91,32 @@ export default function RootLayout() {
         if (!uid) return;
         // Try kitchen_owner first
         const koSnap = await getDoc(doc(db, "kitchen_owners", uid));
-        if (koSnap.exists()) { cachedRoleRef.current = "kitchen_owner"; return; }
+        if (koSnap.exists()) {
+          const restaurantId = String(koSnap.data().restaurantId ?? "") || undefined;
+          cachedRouteRef.current = getPrimaryBusinessRoute({
+            role: "kitchen_owner",
+            permissions: ["business_access", "business_orders", "business_menu"],
+            restaurantId
+          });
+          return;
+        }
         // Try employee
-        const empSnap = await getDoc(doc(db, "employees", uid));
+        let empSnap = await getDoc(doc(db, "employees", uid));
+        if (!empSnap.exists()) {
+          const { collection, getDocs, query, where } = await import("firebase/firestore");
+          const matches = await getDocs(query(collection(db, "employees"), where("uid", "==", uid)));
+          empSnap = matches.docs[0] ?? empSnap;
+        }
         if (empSnap.exists()) {
           const roleId = String(empSnap.data().roleId ?? "");
           if (roleId) {
             const roleSnap = await getDoc(doc(db, "roles", roleId));
             if (roleSnap.exists()) {
               const perms: string[] = Array.isArray(roleSnap.data().permissions) ? roleSnap.data().permissions : [];
-              if (perms.includes("business_driver")) cachedRoleRef.current = "driver";
-              else if (perms.includes("business_team")) cachedRoleRef.current = "manager";
-              else if (perms.includes("business_support")) cachedRoleRef.current = "concierge";
-              else if (perms.includes("business_orders")) cachedRoleRef.current = "kitchen_staff";
+              const restaurantId = String(empSnap.data().restaurantId ?? "") || undefined;
+              const roleName = String(roleSnap.data().name ?? "");
+              const role = resolveBusinessRole(roleName, perms, { restaurantId });
+              cachedRouteRef.current = getPrimaryBusinessRoute({ role, permissions: perms, restaurantId });
             }
           }
         }

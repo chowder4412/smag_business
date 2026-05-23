@@ -14,9 +14,9 @@ type MenuItem = { id: string; name: string; description: string; price: number; 
 type Order = { id: string; status: string; total: number; items: { name: string; quantity: number }[]; createdAtIso?: string };
 
 export default function KitchenOwnerDashboard() {
-  const { profile, loading, error } = useBusinessProfile();
+  const { profile } = useBusinessProfile();
   return (
-    <BusinessAccessGuard permission="business_menu" role="kitchen_owner" profile={profile} loading={loading} error={error}>
+    <BusinessAccessGuard permission="business_menu" requireRestaurant>
       <KitchenOwnerDashboardContent profile={profile} />
     </BusinessAccessGuard>
   );
@@ -25,7 +25,9 @@ export default function KitchenOwnerDashboard() {
 function KitchenOwnerDashboardContent({ profile }: { profile: ReturnType<typeof useBusinessProfile>["profile"] }) {
   const router = useRouter() as { replace: (href: string) => void; push: (href: string) => void };
   const { assignedOrders: orders, ordersLoading, startOrderSubscriptions } = useBusinessStore();
-  const [tab, setTab] = useState<"orders" | "menu">("orders");
+  const canManageOrders = profile?.permissions.includes("business_orders") ?? false;
+  const canManageMenu = profile?.permissions.includes("business_menu") ?? false;
+  const [tab, setTab] = useState<"orders" | "menu">(canManageOrders ? "orders" : "menu");
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [newItem, setNewItem] = useState({ name: "", description: "", price: "", category: "" });
@@ -33,6 +35,13 @@ function KitchenOwnerDashboardContent({ profile }: { profile: ReturnType<typeof 
   const [signingOut, setSigningOut] = useState(false);
 
   const restaurantId = profile?.restaurantId;
+
+  useEffect(() => {
+    if (canManageOrders && !canManageMenu && tab !== "orders") setTab("orders");
+    if (canManageMenu && !canManageOrders && tab !== "menu") setTab("menu");
+    if (!canManageOrders && tab === "orders") setTab("menu");
+    if (!canManageMenu && tab === "menu") setTab("orders");
+  }, [canManageMenu, canManageOrders, tab]);
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -98,27 +107,33 @@ function KitchenOwnerDashboardContent({ profile }: { profile: ReturnType<typeof 
           <Text style={styles.title}>{profile?.restaurantName ?? "My Kitchen"}</Text>
           <Text style={styles.subtitle}>{profile?.name ?? ""}</Text>
         </View>
+        {canManageMenu ? (
+          <Pressable onPress={() => router.push("/(app)/kitchen-profile")} style={{ marginLeft: "auto", marginRight: 8 }}>
+            <MaterialIcons name="settings" size={22} color="#4caf50" />
+          </Pressable>
+        ) : null}
         <Pressable onPress={handleSignOut} disabled={signingOut}>
           {signingOut
             ? <ActivityIndicator color="#6b3a1f" size="small" />
             : <MaterialIcons name="logout" size={22} color="#6b3a1f" />}
         </Pressable>
-        <Pressable onPress={() => router.push("/(app)/kitchen-profile")} style={{ marginLeft: 8 }}>
-          <MaterialIcons name="settings" size={22} color="#4caf50" />
-        </Pressable>
       </View>
 
       <View style={styles.tabRow}>
-        <Pressable style={[styles.tabBtn, tab === "orders" && styles.tabBtnActive]} onPress={() => setTab("orders")}>
-          <Text style={[styles.tabText, tab === "orders" && styles.tabTextActive]}>Orders ({orders.length})</Text>
-        </Pressable>
-        <Pressable style={[styles.tabBtn, tab === "menu" && styles.tabBtnActive]} onPress={() => setTab("menu")}>
-          <Text style={[styles.tabText, tab === "menu" && styles.tabTextActive]}>Menu ({menuItems.length})</Text>
-        </Pressable>
+        {canManageOrders ? (
+          <Pressable style={[styles.tabBtn, tab === "orders" && styles.tabBtnActive]} onPress={() => setTab("orders")}>
+            <Text style={[styles.tabText, tab === "orders" && styles.tabTextActive]}>Orders ({orders.length})</Text>
+          </Pressable>
+        ) : null}
+        {canManageMenu ? (
+          <Pressable style={[styles.tabBtn, tab === "menu" && styles.tabBtnActive]} onPress={() => setTab("menu")}>
+            <Text style={[styles.tabText, tab === "menu" && styles.tabTextActive]}>Menu ({menuItems.length})</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <ScrollView contentContainerStyle={styles.list}>
-        {tab === "orders" ? (
+        {tab === "orders" && canManageOrders ? (
           ordersLoading ? <ActivityIndicator color="#4caf50" style={{ marginTop: 60 }} /> :
           orders.length === 0 ? (
             <View style={styles.empty}>
@@ -146,7 +161,7 @@ function KitchenOwnerDashboardContent({ profile }: { profile: ReturnType<typeof 
               </View>
             </View>
           ))
-        ) : (
+        ) : canManageMenu ? (
           <>
             <View style={styles.addCard}>
               <Text style={styles.addTitle}>Add Menu Item</Text>
@@ -174,6 +189,11 @@ function KitchenOwnerDashboardContent({ profile }: { profile: ReturnType<typeof 
               </View>
             ))}
           </>
+        ) : (
+          <View style={styles.empty}>
+            <MaterialIcons name="lock-outline" size={48} color="#2a1508" />
+            <Text style={styles.emptyText}>This workspace is not assigned to your role.</Text>
+          </View>
         )}
       </ScrollView>
     </SafeAreaView>

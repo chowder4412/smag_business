@@ -4,20 +4,22 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { businessSignOut } from "@/lib/firebase";
-import type { BusinessProfile } from "@/lib/useBusinessProfile";
+import { useBusinessProfile } from "@/lib/useBusinessProfile";
+import { hasBusinessPermission } from "@/lib/businessAccess";
 
 type Props = {
   permission: string;
-  role?: string;
-  profile: BusinessProfile | null;
-  loading: boolean;
-  error: string | null;
+  requireRestaurant?: boolean;
   children: ReactNode;
 };
 
-export function BusinessAccessGuard({ permission, role, profile, loading, error, children }: Props) {
+export function BusinessAccessGuard({ permission, requireRestaurant, children }: Props) {
   const router = useRouter() as { replace: (href: string) => void };
-  const allowed = profile?.permissions.includes(permission) && (!role || profile.role === role);
+  const { profile, loading, error } = useBusinessProfile();
+
+  const hasPermission = hasBusinessPermission(profile?.permissions, permission);
+  const hasRestaurantContext = !requireRestaurant || Boolean(profile?.restaurantId);
+  const allowed = hasPermission && hasRestaurantContext;
 
   if (loading) {
     return (
@@ -31,12 +33,16 @@ export function BusinessAccessGuard({ permission, role, profile, loading, error,
   }
 
   if (error || !allowed) {
+    const message = error
+      ?? (!hasPermission
+        ? "This business workspace is not assigned to your role."
+        : "This workspace needs a restaurant assignment before it can be used.");
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.center}>
           <MaterialIcons name="lock-outline" size={48} color="#fb5151" />
           <Text style={styles.title}>Access Denied</Text>
-          <Text style={styles.muted}>{error ?? "This business workspace is not assigned to your role."}</Text>
+          <Text style={styles.muted}>{message}</Text>
           <Pressable style={styles.button} onPress={() => { void businessSignOut().then(() => router.replace("/(auth)/login")); }}>
             <Text style={styles.buttonText}>Sign Out</Text>
           </Pressable>

@@ -16,6 +16,7 @@
   "dependencies": {
     "@react-native-async-storage/async-storage": "1.23.1",
     "@react-native-community/netinfo": "^12.0.1",
+    "@sentry/react-native": "^5.20.0",
     "expo": "~54.0.0",
     "expo-constants": "^55.0.15",
     "expo-device": "^55.0.15",

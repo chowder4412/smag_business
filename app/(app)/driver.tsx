@@ -37,9 +37,9 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function DriverDashboard() {
-  const { profile, loading, error } = useBusinessProfile();
+  const { profile } = useBusinessProfile();
   return (
-    <BusinessAccessGuard permission="business_driver" role="driver" profile={profile} loading={loading} error={error}>
+    <BusinessAccessGuard permission="business_driver">
       <DriverDashboardContent profile={profile} />
     </BusinessAccessGuard>
   );

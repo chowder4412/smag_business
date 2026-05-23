@@ -1,0 +1,284 @@
+// Firestore Security Rules for Smag Business
+// Version: 1.0.0
+// These rules enforce role-based access control (RBAC) and data protection
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin(userId) {
+      return get(/databases/$(database)/documents/employees/$(userId)).data.roleId == 'admin';
+    }
+
+    function isDriver(userId) {
+      let employeeDoc = get(/databases/$(database)/documents/employees/$(userId));
+      let driverDoc = get(/databases/$(database)/documents/drivers/$(userId));
+      return employeeDoc.data.roleId == 'driver' || driverDoc.exists;
+    }
+
+    function isKitchenOwner(userId) {
+      return get(/databases/$(database)/documents/kitchen_owners/$(userId)).exists;
+    }
+
+    function isKitchenStaff(userId) {
+      return get(/databases/$(database)/documents/employees/$(userId)).data.roleId == 'kitchen_staff';
+    }
+
+    function isConcierge(userId) {
+      return get(/databases/$(database)/documents/employees/$(userId)).data.roleId == 'concierge';
+    }
+
+    function isManager(userId) {
+      return get(/databases/$(database)/documents/employees/$(userId)).data.roleId == 'manager';
+    }
+
+    function hasPermission(userId, permission) {
+      let userDoc = get(/databases/$(database)/documents/employees/$(userId));
+      return permission in userDoc.data.permissions;
+    }
+
+    function ownsDocument(userId) {
+      return request.auth.uid == userId || request.auth.uid == resource.data.createdBy;
+    }
+
+    // Timestamp validation
+    function validTimestamp() {
+      return request.time == request.resource.data.updatedAt || 
+             request.resource.data.updatedAt == request.time;
+    }
+
+    // ===== USERS COLLECTION =====
+    match /users/{userId} {
+      // Users can read/write only their own profile
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin(request.auth.uid));
+      allow write: if isAuthenticated() && request.auth.uid == userId;
+      
+      // Prevent sensitive field updates
+      allow update: if isAuthenticated() && request.auth.uid == userId &&
+        !('role' in request.resource.data.diff(resource.data).affectedKeys()) &&
+        !('permissions' in request.resource.data.diff(resource.data).affectedKeys());
+    }
+
+    // ===== DRIVERS COLLECTION =====
+    match /drivers/{driverId} {
+      // Drivers can read/write their own data
+      allow read: if isAuthenticated() && (request.auth.uid == driverId || isAdmin(request.auth.uid));
+      allow write: if isAuthenticated() && request.auth.uid == driverId;
+      
+      // Location tracking - drivers only, real-time
+      allow read: if isAuthenticated() && resource.data.driverId == request.auth.uid;
+      
+      // Admins and managers can view all driver data
+      allow read: if isAuthenticated() && (isAdmin(request.auth.uid) || isManager(request.auth.uid));
+    }
+
+    // ===== ORDERS COLLECTION =====
+    match /orders/{orderId} {
+      // Drivers can read assigned orders
+      allow read: if isAuthenticated() && 
+        (isDriver(request.auth.uid) || 
+         isManager(request.auth.uid) || 
+         isAdmin(request.auth.uid) ||
+         resource.data.assignedDriverId == request.auth.uid);
+      
+      // Kitchen staff can read orders for their kitchen
+      allow read: if isAuthenticated() && 
+        (isKitchenStaff(request.auth.uid) || 
+         isManager(request.auth.uid) ||
+         isAdmin(request.auth.uid));
+      
+      // Only managers and admins can create orders
+      allow create: if isAuthenticated() && 
+        (isManager(request.auth.uid) || isAdmin(request.auth.uid)) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.status == 'pending';
+      
+      // Drivers can update order status (confirmed → preparing → on_delivery → delivered)
+      allow update: if isAuthenticated() && 
+        request.auth.uid == resource.data.assignedDriverId &&
+        resource.data.status in ['confirmed', 'preparing', 'on_delivery'] &&
+        request.resource.data.status in ['preparing', 'on_delivery', 'delivered'];
+      
+      // Managers and admins can update any order
+      allow update: if isAuthenticated() && 
+        (isManager(request.auth.uid) || isAdmin(request.auth.uid));
+      
+      // Admins only can delete
+      allow delete: if isAuthenticated() && isAdmin(request.auth.uid);
+    }
+
+    // ===== KITCHEN_OWNERS COLLECTION =====
+    match /kitchen_owners/{ownerId} {
+      // Kitchen owners can read/write their own profile
+      allow read: if isAuthenticated() && 
+        (request.auth.uid == ownerId || isAdmin(request.auth.uid));
+      
+      allow write: if isAuthenticated() && request.auth.uid == ownerId;
+      
+      // Cannot modify business registration status
+      allow update: if isAuthenticated() && request.auth.uid == ownerId &&
+        !('status' in request.resource.data.diff(resource.data).affectedKeys());
+    }
+
+    // ===== EMPLOYEES COLLECTION =====
+    match /employees/{employeeId} {
+      // Employees can read their own data
+      allow read: if isAuthenticated() && request.auth.uid == employeeId;
+      
+      // Managers can read their team
+      allow read: if isAuthenticated() && 
+        (isManager(request.auth.uid) || isAdmin(request.auth.uid));
+      
+      // Only admins can write
+      allow write: if isAuthenticated() && isAdmin(request.auth.uid);
+    }
+
+    // ===== ROLES COLLECTION =====
+    match /roles/{roleId} {
+      // All authenticated users can read role definitions
+      allow read: if isAuthenticated();
+      
+      // Only admins can modify
+      allow write: if isAuthenticated() && isAdmin(request.auth.uid);
+    }
+
+    // ===== PERMISSIONS COLLECTION =====
+    match /permissions/{permissionId} {
+      // All authenticated users can read
+      allow read: if isAuthenticated();
+      
+      // Only admins can modify
+      allow write: if isAuthenticated() && isAdmin(request.auth.uid);
+    }
+
+    // ===== KITCHENS COLLECTION =====
+    match /kitchens/{kitchenId} {
+      // Anyone can read published kitchens
+      allow read: if resource.data.published == true || isAuthenticated();
+      
+      // Kitchen owners can read their kitchen
+      allow read: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      
+      // Kitchen owners can update their kitchen
+      allow update: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      
+      // Admins can manage all kitchens
+      allow write: if isAuthenticated() && isAdmin(request.auth.uid);
+    }
+
+    // ===== MENUS COLLECTION =====
+    match /kitchens/{kitchenId}/menus/{menuId} {
+      // Read published menus
+      allow read: if get(/databases/$(database)/documents/kitchens/$(kitchenId)).data.published == true;
+      
+      // Kitchen owners can manage their menus
+      allow read, write: if isAuthenticated() && 
+        get(/databases/$(database)/documents/kitchens/$(kitchenId)).data.ownerId == request.auth.uid;
+      
+      // Admins can manage all menus
+      allow write: if isAuthenticated() && isAdmin(request.auth.uid);
+    }
+
+    // ===== MENU_ITEMS SUBCOLLECTION =====
+    match /kitchens/{kitchenId}/menus/{menuId}/items/{itemId} {
+      // Read published items
+      allow read: if get(/databases/$(database)/documents/kitchens/$(kitchenId)/menus/$(menuId)).data.published == true;
+      
+      // Kitchen owners can manage items
+      allow read, write: if isAuthenticated() && 
+        get(/databases/$(database)/documents/kitchens/$(kitchenId)).data.ownerId == request.auth.uid;
+    }
+
+    // ===== CHATS COLLECTION =====
+    match /chats/{chatId} {
+      // Participants can read their chats
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.participants;
+      
+      // Participants can write messages
+      allow write: if isAuthenticated() && request.auth.uid in resource.data.participants;
+      
+      // Admins can moderate
+      allow write: if isAuthenticated() && isAdmin(request.auth.uid);
+    }
+
+    // ===== MESSAGES SUBCOLLECTION =====
+    match /chats/{chatId}/messages/{messageId} {
+      // Participants can read
+      allow read: if isAuthenticated() && 
+        request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+      
+      // Users can write their own messages
+      allow create: if isAuthenticated() && request.resource.data.senderId == request.auth.uid;
+      
+      // Can only delete own messages within 15 minutes
+      allow delete: if isAuthenticated() && 
+        resource.data.senderId == request.auth.uid &&
+        request.time < resource.data.createdAt + duration.value(15, 'm');
+    }
+
+    // ===== NOTIFICATIONS COLLECTION =====
+    match /notifications/{notificationId} {
+      // Users can read their notifications
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      
+      // System can write (via Cloud Functions)
+      allow write: if request.auth == null || isAdmin(request.auth.uid);
+      
+      // Users can mark as read
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid &&
+        !('content' in request.resource.data.diff(resource.data).affectedKeys());
+    }
+
+    // ===== TRANSACTIONS COLLECTION =====
+    match /transactions/{transactionId} {
+      // Users can read their transactions
+      allow read: if isAuthenticated() && 
+        (resource.data.driverId == request.auth.uid || 
+         resource.data.restaurantId == request.auth.uid ||
+         isAdmin(request.auth.uid) ||
+         isManager(request.auth.uid));
+      
+      // Only system (Cloud Functions) can create
+      allow create: if request.auth == null;
+      
+      // Cannot modify after creation
+      allow delete: if isAuthenticated() && isAdmin(request.auth.uid);
+    }
+
+    // ===== SUPPORT_TICKETS COLLECTION =====
+    match /support_tickets/{ticketId} {
+      // Concierge can read all tickets
+      allow read: if isAuthenticated() && isConcierge(request.auth.uid);
+      
+      // Users can read their own tickets
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      
+      // Users can create tickets
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      
+      // Concierge can update tickets
+      allow update: if isAuthenticated() && isConcierge(request.auth.uid);
+      
+      // Only admins can delete
+      allow delete: if isAuthenticated() && isAdmin(request.auth.uid);
+    }
+
+    // ===== AUDIT_LOG COLLECTION =====
+    match /audit_log/{logId} {
+      // Only admins can read audit logs
+      allow read: if isAuthenticated() && isAdmin(request.auth.uid);
+      
+      // Only system can write
+      allow write: if request.auth == null;
+    }
+
+    // ===== DEFAULT DENY =====
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
