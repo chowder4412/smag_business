@@ -114,6 +114,7 @@ function DriverRegisterForm({ onSuccess }: { onSuccess: () => void }) {
   const [form, setForm] = useState({ name: "", email: "", phone: "", vehicleType: "", vehiclePlate: "", licenseNumber: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successModal, setSuccessModal] = useState(false);
 
   const set = (key: keyof typeof form) => (val: string) => setForm(p => ({ ...p, [key]: val }));
 
@@ -137,11 +138,7 @@ function DriverRegisterForm({ onSuccess }: { onSuccess: () => void }) {
         status: "pending",
         appliedAtIso: new Date().toISOString()
       });
-      Alert.alert(
-        "Application Submitted! 🎉",
-        "Your driver application has been received. You'll get an email with your login credentials once approved by our team.",
-        [{ text: "OK", onPress: onSuccess }]
-      );
+      setSuccessModal(true);
     } catch (err: unknown) {
       setError((err as Error).message ?? "Submission failed.");
     } finally {
@@ -166,6 +163,40 @@ function DriverRegisterForm({ onSuccess }: { onSuccess: () => void }) {
       <Pressable style={[styles.btn, { backgroundColor: "#f8a91f" }, loading && { opacity: 0.6 }]} onPress={submit} disabled={loading}>
         {loading ? <ActivityIndicator color="#1a0d06" /> : <Text style={[styles.btnText, { color: "#1a0d06" }]}>Submit Driver Application</Text>}
       </Pressable>
+
+      {successModal && (
+        <Modal
+          visible={true}
+          transparent
+          animationType="fade"
+          onRequestClose={() => {
+            setSuccessModal(false);
+            onSuccess();
+          }}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={[styles.modalHeader, { borderBottomWidth: 0, paddingBottom: 0, justifyContent: "center" }]}>
+                <Text style={[styles.modalTitle, { textAlign: "center" }]}>Application Submitted! 🎉</Text>
+              </View>
+              <View style={{ padding: 20, alignItems: "center" }}>
+                <Text style={styles.successMessage}>
+                  Your driver application has been received. You'll get an email with your login credentials once approved by our team.
+                </Text>
+                <Pressable
+                  style={[styles.btn, { backgroundColor: "#ff7941", marginTop: 20, width: "100%" }]}
+                  onPress={() => {
+                    setSuccessModal(false);
+                    onSuccess();
+                  }}
+                >
+                  <Text style={[styles.btnText, { color: "#1a0d06" }]}>Got it!</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -177,6 +208,7 @@ function KitchenRegisterForm({ onSuccess }: { onSuccess: () => void }) {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successModal, setSuccessModal] = useState(false);
 
   const set = (key: keyof typeof form) => (val: string) => setForm(p => ({ ...p, [key]: val }));
 
@@ -202,11 +234,7 @@ function KitchenRegisterForm({ onSuccess }: { onSuccess: () => void }) {
         status: "pending",
         appliedAtIso: new Date().toISOString()
       });
-      Alert.alert(
-        "Application Submitted! 🎉",
-        "Your kitchen application has been received. Our team will review it and send your login credentials once approved.",
-        [{ text: "OK", onPress: onSuccess }]
-      );
+      setSuccessModal(true);
     } catch (err: unknown) {
       setError((err as Error).message ?? "Submission failed.");
     } finally {
@@ -233,6 +261,40 @@ function KitchenRegisterForm({ onSuccess }: { onSuccess: () => void }) {
       <Pressable style={[styles.btn, { backgroundColor: "#4caf50" }, loading && { opacity: 0.6 }]} onPress={submit} disabled={loading}>
         {loading ? <ActivityIndicator color="#1a0d06" /> : <Text style={[styles.btnText, { color: "#1a0d06" }]}>Submit Kitchen Application</Text>}
       </Pressable>
+
+      {successModal && (
+        <Modal
+          visible={true}
+          transparent
+          animationType="fade"
+          onRequestClose={() => {
+            setSuccessModal(false);
+            onSuccess();
+          }}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <View style={[styles.modalHeader, { borderBottomWidth: 0, paddingBottom: 0, justifyContent: "center" }]}>
+                <Text style={[styles.modalTitle, { textAlign: "center" }]}>Application Submitted! 🎉</Text>
+              </View>
+              <View style={{ padding: 20, alignItems: "center" }}>
+                <Text style={styles.successMessage}>
+                  Your kitchen application has been received. Our team will review it and send your login credentials once approved.
+                </Text>
+                <Pressable
+                  style={[styles.btn, { backgroundColor: "#ff7941", marginTop: 20, width: "100%" }]}
+                  onPress={() => {
+                    setSuccessModal(false);
+                    onSuccess();
+                  }}
+                >
+                  <Text style={[styles.btnText, { color: "#1a0d06" }]}>Got it!</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -570,5 +632,11 @@ const styles = StyleSheet.create({
   modalOptionTextActive: {
     color: "#ff7941",
     fontWeight: "800",
+  },
+  successMessage: {
+    color: "#ffd4bd",
+    fontSize: 14,
+    lineHeight: 22,
+    textAlign: "center",
   }
 });
