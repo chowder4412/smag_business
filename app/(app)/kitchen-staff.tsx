@@ -91,92 +91,95 @@ function KitchenStaffDashboardContent({ profile }: { profile: ReturnType<typeof 
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>Kitchen Dashboard</Text>
-          <Text style={styles.subtitle}>{profile?.name ?? ""} · Smag Kitchen</Text>
-        </View>
-        <Pressable onPress={handleSignOut} disabled={signingOut}>
-          {signingOut
-            ? <ActivityIndicator color="#6b3a1f" size="small" />
-            : <MaterialIcons name="logout" size={22} color="#6b3a1f" />}
-        </Pressable>
-      </View>
-
-      <View style={styles.statsRow}>
-        <View style={styles.stat}>
-          <Text style={styles.statValue}>{orders.filter(o => o.status === "confirmed").length}</Text>
-          <Text style={styles.statLabel}>New</Text>
-        </View>
-        <View style={styles.stat}>
-          <Text style={[styles.statValue, { color: "#f8a91f" }]}>{orders.filter(o => o.status === "preparing").length}</Text>
-          <Text style={styles.statLabel}>Preparing</Text>
-        </View>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.list}>
-        {loading ? (
-          <>
-            <OrderCardSkeleton />
-            <OrderCardSkeleton />
-            <OrderCardSkeleton />
-          </>
-        ) : orders.length === 0 ? (
-          <View style={styles.empty}>
-            <MaterialIcons name="restaurant" size={56} color="#2a1508" />
-            <Text style={styles.emptyText}>No active orders right now</Text>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.title}>Kitchen Dashboard</Text>
+            <Text style={styles.subtitle}>{profile?.name ?? ""} · Smag Kitchen</Text>
           </View>
-        ) : (
-          orders.map((order) => (
-            <View key={order.id} style={[styles.card, order.status === "preparing" && styles.cardPreparing]}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.orderId}>#{order.id.slice(-6).toUpperCase()}</Text>
-                <View style={[styles.badge, order.status === "preparing" && styles.badgePreparing]}>
-                  <Text style={styles.badgeText}>{order.status === "confirmed" ? "NEW" : "PREPARING"}</Text>
+          <Pressable onPress={handleSignOut} disabled={signingOut}>
+            {signingOut
+              ? <ActivityIndicator color="#6b3a1f" size="small" />
+              : <MaterialIcons name="logout" size={22} color="#6b3a1f" />}
+          </Pressable>
+        </View>
+
+        <View style={styles.statsRow}>
+          <View style={styles.stat}>
+            <Text style={styles.statValue}>{orders.filter(o => o.status === "confirmed").length}</Text>
+            <Text style={styles.statLabel}>New</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={[styles.statValue, { color: "#f8a91f" }]}>{orders.filter(o => o.status === "preparing").length}</Text>
+            <Text style={styles.statLabel}>Preparing</Text>
+          </View>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.list}>
+          {loading ? (
+            <>
+              <OrderCardSkeleton />
+              <OrderCardSkeleton />
+              <OrderCardSkeleton />
+            </>
+          ) : orders.length === 0 ? (
+            <View style={styles.empty}>
+              <MaterialIcons name="restaurant" size={56} color="#2a1508" />
+              <Text style={styles.emptyText}>No active orders right now</Text>
+            </View>
+          ) : (
+            orders.map((order) => (
+              <View key={order.id} style={[styles.card, order.status === "preparing" && styles.cardPreparing]}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.orderId}>#{order.id.slice(-6).toUpperCase()}</Text>
+                  <View style={[styles.badge, order.status === "preparing" && styles.badgePreparing]}>
+                    <Text style={styles.badgeText}>{order.status === "confirmed" ? "NEW" : "PREPARING"}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.itemsList}>
+                  {order.items?.map((item, i) => (
+                    <View key={i} style={styles.itemRow}>
+                      <Text style={styles.itemQty}>{item.quantity}x</Text>
+                      <Text style={styles.itemName}>{item.name}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                <Text style={styles.address}>{order.deliveryAddress}</Text>
+
+                <View style={styles.actions}>
+                  {order.status === "confirmed" && (
+                    <Pressable
+                      style={[styles.btn, styles.btnPrepare, updatingId === order.id && { opacity: 0.6 }]}
+                      onPress={() => markPreparing(order.id)}
+                      disabled={updatingId !== null}
+                    >
+                      {updatingId === order.id ? <ActivityIndicator color="#1a0d06" size="small" /> : <Text style={styles.btnText}>Start Preparing</Text>}
+                    </Pressable>
+                  )}
+                  {order.status === "preparing" && (
+                    <Pressable
+                      style={[styles.btn, styles.btnReady, updatingId === order.id && { opacity: 0.6 }]}
+                      onPress={() => markReady(order.id)}
+                      disabled={updatingId !== null}
+                    >
+                      {updatingId === order.id ? <ActivityIndicator color="#1a0d06" size="small" /> : <Text style={styles.btnText}>Ready for Pickup</Text>}
+                    </Pressable>
+                  )}
                 </View>
               </View>
-
-              <View style={styles.itemsList}>
-                {order.items?.map((item, i) => (
-                  <View key={i} style={styles.itemRow}>
-                    <Text style={styles.itemQty}>{item.quantity}x</Text>
-                    <Text style={styles.itemName}>{item.name}</Text>
-                  </View>
-                ))}
-              </View>
-
-              <Text style={styles.address}>{order.deliveryAddress}</Text>
-
-              <View style={styles.actions}>
-                {order.status === "confirmed" && (
-                  <Pressable
-                    style={[styles.btn, styles.btnPrepare, updatingId === order.id && { opacity: 0.6 }]}
-                    onPress={() => markPreparing(order.id)}
-                    disabled={updatingId !== null}
-                  >
-                    {updatingId === order.id ? <ActivityIndicator color="#1a0d06" size="small" /> : <Text style={styles.btnText}>Start Preparing</Text>}
-                  </Pressable>
-                )}
-                {order.status === "preparing" && (
-                  <Pressable
-                    style={[styles.btn, styles.btnReady, updatingId === order.id && { opacity: 0.6 }]}
-                    onPress={() => markReady(order.id)}
-                    disabled={updatingId !== null}
-                  >
-                    {updatingId === order.id ? <ActivityIndicator color="#1a0d06" size="small" /> : <Text style={styles.btnText}>Ready for Pickup</Text>}
-                  </Pressable>
-                )}
-              </View>
-            </View>
-          ))
-        )}
-      </ScrollView>
+            ))
+          )}
+        </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#1a0d06" },
+  container: { flex: 1, width: "100%", maxWidth: 720, alignSelf: "center" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", padding: 20, paddingBottom: 8 },
   title: { color: "#ffd4bd", fontSize: 24, fontWeight: "900" },
   subtitle: { color: "#6b3a1f", fontSize: 13, marginTop: 2 },

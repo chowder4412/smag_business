@@ -102,106 +102,109 @@ function KitchenOwnerDashboardContent({ profile }: { profile: ReturnType<typeof 
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>{profile?.restaurantName ?? "My Kitchen"}</Text>
-          <Text style={styles.subtitle}>{profile?.name ?? ""}</Text>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.title}>{profile?.restaurantName ?? "My Kitchen"}</Text>
+            <Text style={styles.subtitle}>{profile?.name ?? ""}</Text>
+          </View>
+          {canManageMenu ? (
+            <Pressable onPress={() => router.push("/(app)/kitchen-profile")} style={{ marginLeft: "auto", marginRight: 8 }}>
+              <MaterialIcons name="settings" size={22} color="#4caf50" />
+            </Pressable>
+          ) : null}
+          <Pressable onPress={handleSignOut} disabled={signingOut}>
+            {signingOut
+              ? <ActivityIndicator color="#6b3a1f" size="small" />
+              : <MaterialIcons name="logout" size={22} color="#6b3a1f" />}
+          </Pressable>
         </View>
-        {canManageMenu ? (
-          <Pressable onPress={() => router.push("/(app)/kitchen-profile")} style={{ marginLeft: "auto", marginRight: 8 }}>
-            <MaterialIcons name="settings" size={22} color="#4caf50" />
-          </Pressable>
-        ) : null}
-        <Pressable onPress={handleSignOut} disabled={signingOut}>
-          {signingOut
-            ? <ActivityIndicator color="#6b3a1f" size="small" />
-            : <MaterialIcons name="logout" size={22} color="#6b3a1f" />}
-        </Pressable>
-      </View>
 
-      <View style={styles.tabRow}>
-        {canManageOrders ? (
-          <Pressable style={[styles.tabBtn, tab === "orders" && styles.tabBtnActive]} onPress={() => setTab("orders")}>
-            <Text style={[styles.tabText, tab === "orders" && styles.tabTextActive]}>Orders ({orders.length})</Text>
-          </Pressable>
-        ) : null}
-        {canManageMenu ? (
-          <Pressable style={[styles.tabBtn, tab === "menu" && styles.tabBtnActive]} onPress={() => setTab("menu")}>
-            <Text style={[styles.tabText, tab === "menu" && styles.tabTextActive]}>Menu ({menuItems.length})</Text>
-          </Pressable>
-        ) : null}
-      </View>
+        <View style={styles.tabRow}>
+          {canManageOrders ? (
+            <Pressable style={[styles.tabBtn, tab === "orders" && styles.tabBtnActive]} onPress={() => setTab("orders")}>
+              <Text style={[styles.tabText, tab === "orders" && styles.tabTextActive]}>Orders ({orders.length})</Text>
+            </Pressable>
+          ) : null}
+          {canManageMenu ? (
+            <Pressable style={[styles.tabBtn, tab === "menu" && styles.tabBtnActive]} onPress={() => setTab("menu")}>
+              <Text style={[styles.tabText, tab === "menu" && styles.tabTextActive]}>Menu ({menuItems.length})</Text>
+            </Pressable>
+          ) : null}
+        </View>
 
-      <ScrollView contentContainerStyle={styles.list}>
-        {tab === "orders" && canManageOrders ? (
-          ordersLoading ? <ActivityIndicator color="#4caf50" style={{ marginTop: 60 }} /> :
-          orders.length === 0 ? (
-            <View style={styles.empty}>
-              <MaterialIcons name="receipt-long" size={48} color="#2a1508" />
-              <Text style={styles.emptyText}>No active orders</Text>
-            </View>
-          ) : orders.map((order) => (
-            <View key={order.id} style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.orderId}>#{order.id.slice(-6).toUpperCase()}</Text>
-                <Text style={styles.total}>₦{order.total?.toLocaleString()}</Text>
+        <ScrollView contentContainerStyle={styles.list}>
+          {tab === "orders" && canManageOrders ? (
+            ordersLoading ? <ActivityIndicator color="#4caf50" style={{ marginTop: 60 }} /> :
+            orders.length === 0 ? (
+              <View style={styles.empty}>
+                <MaterialIcons name="receipt-long" size={48} color="#2a1508" />
+                <Text style={styles.emptyText}>No active orders</Text>
               </View>
-              <Text style={styles.items}>{order.items?.map(i => `${i.quantity}x ${i.name}`).join(", ")}</Text>
-              <View style={styles.actions}>
-                {order.status === "confirmed" && (
-                  <Pressable style={[styles.btn, { backgroundColor: "#f8a91f" }]} onPress={() => updateOrderStatus(order.id, "preparing")} disabled={updatingId !== null}>
-                    <Text style={styles.btnText}>Start Preparing</Text>
-                  </Pressable>
-                )}
-                {order.status === "preparing" && (
-                  <Pressable style={[styles.btn, { backgroundColor: "#4caf50" }]} onPress={() => updateOrderStatus(order.id, "on_delivery")} disabled={updatingId !== null}>
-                    <Text style={styles.btnText}>Ready for Pickup</Text>
-                  </Pressable>
-                )}
-              </View>
-            </View>
-          ))
-        ) : canManageMenu ? (
-          <>
-            <View style={styles.addCard}>
-              <Text style={styles.addTitle}>Add Menu Item</Text>
-              <TextInput style={styles.input} placeholder="Item name" placeholderTextColor="#3a1e0a" value={newItem.name} onChangeText={(t) => setNewItem(p => ({ ...p, name: t }))} />
-              <TextInput style={styles.input} placeholder="Description" placeholderTextColor="#3a1e0a" value={newItem.description} onChangeText={(t) => setNewItem(p => ({ ...p, description: t }))} />
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <TextInput style={[styles.input, { flex: 1 }]} placeholder="Price (₦)" placeholderTextColor="#3a1e0a" keyboardType="numeric" value={newItem.price} onChangeText={(t) => setNewItem(p => ({ ...p, price: t }))} />
-                <TextInput style={[styles.input, { flex: 1 }]} placeholder="Category" placeholderTextColor="#3a1e0a" value={newItem.category} onChangeText={(t) => setNewItem(p => ({ ...p, category: t }))} />
-              </View>
-              <Pressable style={[styles.btn, { backgroundColor: "#4caf50", marginTop: 4 }, addingItem && { opacity: 0.6 }]} onPress={addMenuItem} disabled={addingItem}>
-                {addingItem ? <ActivityIndicator color="#1a0d06" size="small" /> : <Text style={styles.btnText}>Add Item</Text>}
-              </Pressable>
-            </View>
-
-            {menuItems.map((item) => (
-              <View key={item.id} style={styles.menuCard}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.menuName}>{item.name}</Text>
-                  <Text style={styles.menuDesc}>{item.description}</Text>
-                  <Text style={styles.menuPrice}>₦{item.price.toLocaleString()} · {item.category}</Text>
+            ) : orders.map((order) => (
+              <View key={order.id} style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.orderId}>#{order.id.slice(-6).toUpperCase()}</Text>
+                  <Text style={styles.total}>₦{order.total?.toLocaleString()}</Text>
                 </View>
-                <Pressable style={[styles.toggleBtn, item.available && styles.toggleBtnActive]} onPress={() => toggleMenuItem(item)}>
-                  <Text style={styles.toggleText}>{item.available ? "Available" : "Hidden"}</Text>
+                <Text style={styles.items}>{order.items?.map(i => `${i.quantity}x ${i.name}`).join(", ")}</Text>
+                <View style={styles.actions}>
+                  {order.status === "confirmed" && (
+                    <Pressable style={[styles.btn, { backgroundColor: "#f8a91f" }]} onPress={() => updateOrderStatus(order.id, "preparing")} disabled={updatingId !== null}>
+                      <Text style={styles.btnText}>Start Preparing</Text>
+                    </Pressable>
+                  )}
+                  {order.status === "preparing" && (
+                    <Pressable style={[styles.btn, { backgroundColor: "#4caf50" }]} onPress={() => updateOrderStatus(order.id, "on_delivery")} disabled={updatingId !== null}>
+                      <Text style={styles.btnText}>Ready for Pickup</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            ))
+          ) : canManageMenu ? (
+            <>
+              <View style={styles.addCard}>
+                <Text style={styles.addTitle}>Add Menu Item</Text>
+                <TextInput style={styles.input} placeholder="Item name" placeholderTextColor="#3a1e0a" value={newItem.name} onChangeText={(t) => setNewItem(p => ({ ...p, name: t }))} />
+                <TextInput style={styles.input} placeholder="Description" placeholderTextColor="#3a1e0a" value={newItem.description} onChangeText={(t) => setNewItem(p => ({ ...p, description: t }))} />
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <TextInput style={[styles.input, { flex: 1 }]} placeholder="Price (₦)" placeholderTextColor="#3a1e0a" keyboardType="numeric" value={newItem.price} onChangeText={(t) => setNewItem(p => ({ ...p, price: t }))} />
+                  <TextInput style={[styles.input, { flex: 1 }]} placeholder="Category" placeholderTextColor="#3a1e0a" value={newItem.category} onChangeText={(t) => setNewItem(p => ({ ...p, category: t }))} />
+                </View>
+                <Pressable style={[styles.btn, { backgroundColor: "#4caf50", marginTop: 4 }, addingItem && { opacity: 0.6 }]} onPress={addMenuItem} disabled={addingItem}>
+                  {addingItem ? <ActivityIndicator color="#1a0d06" size="small" /> : <Text style={styles.btnText}>Add Item</Text>}
                 </Pressable>
               </View>
-            ))}
-          </>
-        ) : (
-          <View style={styles.empty}>
-            <MaterialIcons name="lock-outline" size={48} color="#2a1508" />
-            <Text style={styles.emptyText}>This workspace is not assigned to your role.</Text>
-          </View>
-        )}
-      </ScrollView>
+
+              {menuItems.map((item) => (
+                <View key={item.id} style={styles.menuCard}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.menuName}>{item.name}</Text>
+                    <Text style={styles.menuDesc}>{item.description}</Text>
+                    <Text style={styles.menuPrice}>₦{item.price.toLocaleString()} · {item.category}</Text>
+                  </View>
+                  <Pressable style={[styles.toggleBtn, item.available && styles.toggleBtnActive]} onPress={() => toggleMenuItem(item)}>
+                    <Text style={styles.toggleText}>{item.available ? "Available" : "Hidden"}</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </>
+          ) : (
+            <View style={styles.empty}>
+              <MaterialIcons name="lock-outline" size={48} color="#2a1508" />
+              <Text style={styles.emptyText}>This workspace is not assigned to your role.</Text>
+            </View>
+          )}
+        </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#1a0d06" },
+  container: { flex: 1, width: "100%", maxWidth: 720, alignSelf: "center" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", padding: 20, paddingBottom: 8 },
   title: { color: "#ffd4bd", fontSize: 22, fontWeight: "900" },
   subtitle: { color: "#6b3a1f", fontSize: 13, marginTop: 2 },

@@ -79,90 +79,95 @@ function ConciergeDashboardContent({ profile }: { profile: ReturnType<typeof use
   if (activeSession) {
     return (
       <SafeAreaView style={styles.safe}>
-        <View style={styles.chatHeader}>
-          <Pressable onPress={() => setActiveSession(null)}>
-            <MaterialIcons name="arrow-back" size={22} color="#2196f3" />
-          </Pressable>
-          <Text style={styles.chatTitle}>Session {activeSession.slice(-6).toUpperCase()}</Text>
-        </View>
-        <FlatList
-          ref={flatListRef}
-          data={messages}
-          keyExtractor={(m) => m.id}
-          contentContainerStyle={styles.messageList}
-          renderItem={({ item }) => (
-            <View style={[styles.bubble, item.from === "agent" ? styles.bubbleAgent : styles.bubbleUser]}>
-              <Text style={[styles.bubbleText, item.from === "agent" && styles.bubbleTextAgent]}>{item.text}</Text>
-            </View>
-          )}
-        />
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <View style={styles.inputRow}>
-            <TextInput
-              style={styles.replyInput}
-              value={reply}
-              onChangeText={setReply}
-              placeholder="Type a reply..."
-              placeholderTextColor="#3a1e0a"
-              multiline
-            />
-            <Pressable style={[styles.sendBtn, sending && { opacity: 0.6 }]} onPress={sendReply} disabled={sending}>
-              {sending ? <ActivityIndicator color="#1a0d06" size="small" /> : <MaterialIcons name="send" size={20} color="#1a0d06" />}
+        <View style={styles.container}>
+          <View style={styles.chatHeader}>
+            <Pressable onPress={() => setActiveSession(null)}>
+              <MaterialIcons name="arrow-back" size={22} color="#2196f3" />
             </Pressable>
+            <Text style={styles.chatTitle}>Session {activeSession.slice(-6).toUpperCase()}</Text>
           </View>
-        </KeyboardAvoidingView>
+          <FlatList
+            ref={flatListRef}
+            data={messages}
+            keyExtractor={(m) => m.id}
+            contentContainerStyle={styles.messageList}
+            renderItem={({ item }) => (
+              <View style={[styles.bubble, item.from === "agent" ? styles.bubbleAgent : styles.bubbleUser]}>
+                <Text style={[styles.bubbleText, item.from === "agent" && styles.bubbleTextAgent]}>{item.text}</Text>
+              </View>
+            )}
+          />
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+            <View style={styles.inputRow}>
+              <TextInput
+                style={styles.replyInput}
+                value={reply}
+                onChangeText={setReply}
+                placeholder="Type a reply..."
+                placeholderTextColor="#3a1e0a"
+                multiline
+              />
+              <Pressable style={[styles.sendBtn, sending && { opacity: 0.6 }]} onPress={sendReply} disabled={sending}>
+                {sending ? <ActivityIndicator color="#1a0d06" size="small" /> : <MaterialIcons name="send" size={20} color="#1a0d06" />}
+              </Pressable>
+            </View>
+          </KeyboardAvoidingView>
+        </View>
       </SafeAreaView>
     );
   }
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>Support Dashboard</Text>
-          <Text style={styles.subtitle}>{profile?.name ?? ""} · Concierge</Text>
-        </View>
-        <Pressable onPress={handleSignOut} disabled={signingOut}>
-          {signingOut
-            ? <ActivityIndicator color="#6b3a1f" size="small" />
-            : <MaterialIcons name="logout" size={22} color="#6b3a1f" />}
-        </Pressable>
-      </View>
-
-      <FlatList
-        data={sessions}
-        keyExtractor={(s) => s.id}
-        contentContainerStyle={styles.list}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <MaterialIcons name="support-agent" size={48} color="#2a1508" />
-            <Text style={styles.emptyText}>No active chat sessions</Text>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.title}>Support Dashboard</Text>
+            <Text style={styles.subtitle}>{profile?.name ?? ""} · Concierge</Text>
           </View>
-        }
-        renderItem={({ item }) => (
-          <Pressable style={styles.sessionCard} onPress={() => openSession(item.id)}>
-            <View style={styles.sessionIcon}>
-              <MaterialIcons name="person" size={22} color="#2196f3" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.sessionId}>Session {item.id.slice(-6).toUpperCase()}</Text>
-              <Text style={styles.lastMessage} numberOfLines={1}>{item.lastMessage}</Text>
-            </View>
-            {item.unread > 0 && (
-              <View style={styles.unreadBadge}>
-                <Text style={styles.unreadText}>{item.unread}</Text>
-              </View>
-            )}
-            <MaterialIcons name="chevron-right" size={20} color="#3a1e0a" />
+          <Pressable onPress={handleSignOut} disabled={signingOut}>
+            {signingOut
+              ? <ActivityIndicator color="#6b3a1f" size="small" />
+              : <MaterialIcons name="logout" size={22} color="#6b3a1f" />}
           </Pressable>
-        )}
-      />
+        </View>
+
+        <FlatList
+          data={sessions}
+          keyExtractor={(s) => s.id}
+          contentContainerStyle={styles.list}
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <MaterialIcons name="support-agent" size={48} color="#2a1508" />
+              <Text style={styles.emptyText}>No active chat sessions</Text>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <Pressable style={styles.sessionCard} onPress={() => openSession(item.id)}>
+              <View style={styles.sessionIcon}>
+                <MaterialIcons name="person" size={22} color="#2196f3" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.sessionId}>Session {item.id.slice(-6).toUpperCase()}</Text>
+                <Text style={styles.lastMessage} numberOfLines={1}>{item.lastMessage}</Text>
+              </View>
+              {item.unread > 0 && (
+                <View style={styles.unreadBadge}>
+                  <Text style={styles.unreadText}>{item.unread}</Text>
+                </View>
+              )}
+              <MaterialIcons name="chevron-right" size={20} color="#3a1e0a" />
+            </Pressable>
+          )}
+        />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#1a0d06" },
+  container: { flex: 1, width: "100%", maxWidth: 800, alignSelf: "center" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", padding: 20, paddingBottom: 8 },
   title: { color: "#ffd4bd", fontSize: 24, fontWeight: "900" },
   subtitle: { color: "#6b3a1f", fontSize: 13, marginTop: 2 },

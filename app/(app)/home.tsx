@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   retryText: { color: "#ff7941", fontWeight: "800" },
   signOutBtn: { marginTop: 16, backgroundColor: "#2a1508", borderRadius: 999, paddingHorizontal: 24, paddingVertical: 12 },
   signOutText: { color: "#fb5151", fontWeight: "800" },
-  content: { flex: 1, padding: 24 },
+  content: { flex: 1, padding: 24, width: "100%", maxWidth: 600, alignSelf: "center" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 32 },
   greeting: { color: "#6b3a1f", fontSize: 14 },
   name: { color: "#ffd4bd", fontSize: 26, fontWeight: "900", marginTop: 2 },

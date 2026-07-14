@@ -4,7 +4,7 @@ import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "@/components/MapViewShim";
 import { httpsCallable } from "firebase/functions";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db, functions } from "@/lib/firebase";
@@ -178,7 +178,7 @@ function DriverMapContent() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#1a0d06" },
-  header: { flexDirection: "row", alignItems: "center", gap: 10, padding: 16, paddingBottom: 8 },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, padding: 16, paddingBottom: 8, width: "100%", maxWidth: 600, alignSelf: "center" },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#2a1508", alignItems: "center", justifyContent: "center" },
   title: { color: "#ffd4bd", fontSize: 18, fontWeight: "900" },
   subtitle: { color: "#6b3a1f", fontSize: 12, marginTop: 1 },
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   markerRestaurant: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#2a1508", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#ff7941" },
   markerDelivery: { width: 34, height: 34, borderRadius: 17, backgroundColor: "#4caf50", alignItems: "center", justifyContent: "center" },
   markerDriver: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#ff7941", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#fff" },
-  infoCard: { backgroundColor: "#2a1508", padding: 16, gap: 8 },
+  infoCard: { backgroundColor: "#2a1508", padding: 16, gap: 8, width: "100%", maxWidth: 600, alignSelf: "center", borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   infoRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   infoText: { color: "#ffd4bd", fontSize: 13, flex: 1 },
   statusBadge: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, alignSelf: "flex-start" },

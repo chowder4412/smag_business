@@ -141,71 +141,106 @@ function DriverDashboardContent({ profile }: { profile: ReturnType<typeof useBus
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>Driver Dashboard</Text>
-          <Text style={styles.subtitle}>{profile?.name ?? ""}</Text>
-        </View>
-        <Pressable onPress={handleSignOut} disabled={signingOut}>
-          {signingOut
-            ? <ActivityIndicator color="#6b3a1f" size="small" />
-            : <MaterialIcons name="logout" size={22} color="#6b3a1f" />}
-        </Pressable>
-      </View>
-
-      {trackingOrderId && (
-        <View style={styles.trackingBanner}>
-          <MaterialIcons name="location-on" size={16} color="#1a0d06" />
-          <Text style={styles.trackingText}>Live GPS active — broadcasting location</Text>
-        </View>
-      )}
-
-      {pendingUpdates.length > 0 && (
-        <View style={styles.offlineBanner}>
-          <MaterialIcons name="cloud-off" size={16} color="#f8a91f" />
-          <Text style={styles.offlineText}>{pendingUpdates.length} update{pendingUpdates.length > 1 ? "s" : ""} pending sync</Text>
-          <Pressable onPress={() => void flushPendingUpdates()} style={styles.retrySync}>
-            <Text style={styles.retrySyncText}>Retry</Text>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.title}>Driver Dashboard</Text>
+            <Text style={styles.subtitle}>{profile?.name ?? ""}</Text>
+          </View>
+          <Pressable onPress={handleSignOut} disabled={signingOut}>
+            {signingOut
+              ? <ActivityIndicator color="#6b3a1f" size="small" />
+              : <MaterialIcons name="logout" size={22} color="#6b3a1f" />}
           </Pressable>
         </View>
-      )}
 
-      {/* Tab switcher */}
-      <View style={styles.tabRow}>
-        <Pressable style={[styles.tabBtn, tab === "assigned" && styles.tabBtnActive]} onPress={() => setTab("assigned")}>
-          <Text style={[styles.tabText, tab === "assigned" && styles.tabTextActive]}>My Orders ({orders.length})</Text>
-        </Pressable>
-        <Pressable style={[styles.tabBtn, tab === "available" && styles.tabBtnActive]} onPress={() => setTab("available")}>
-          <Text style={[styles.tabText, tab === "available" && styles.tabTextActive]}>
-            Available ({availableOrders.length})
-            {availableOrders.length > 0 && <Text style={styles.newBadge}> NEW</Text>}
-          </Text>
-        </Pressable>
-      </View>
+        {trackingOrderId && (
+          <View style={styles.trackingBanner}>
+            <MaterialIcons name="location-on" size={16} color="#1a0d06" />
+            <Text style={styles.trackingText}>Live GPS active — broadcasting location</Text>
+          </View>
+        )}
 
-      <ScrollView contentContainerStyle={styles.list}>
-        {loading ? (
-          <>
-            <OrderCardSkeleton />
-            <OrderCardSkeleton />
-            <OrderCardSkeleton />
-          </>
-        ) : tab === "available" ? (
-          availableOrders.length === 0 ? (
+        {pendingUpdates.length > 0 && (
+          <View style={styles.offlineBanner}>
+            <MaterialIcons name="cloud-off" size={16} color="#f8a91f" />
+            <Text style={styles.offlineText}>{pendingUpdates.length} update{pendingUpdates.length > 1 ? "s" : ""} pending sync</Text>
+            <Pressable onPress={() => void flushPendingUpdates()} style={styles.retrySync}>
+              <Text style={styles.retrySyncText}>Retry</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {/* Tab switcher */}
+        <View style={styles.tabRow}>
+          <Pressable style={[styles.tabBtn, tab === "assigned" && styles.tabBtnActive]} onPress={() => setTab("assigned")}>
+            <Text style={[styles.tabText, tab === "assigned" && styles.tabTextActive]}>My Orders ({orders.length})</Text>
+          </Pressable>
+          <Pressable style={[styles.tabBtn, tab === "available" && styles.tabBtnActive]} onPress={() => setTab("available")}>
+            <Text style={[styles.tabText, tab === "available" && styles.tabTextActive]}>
+              Available ({availableOrders.length})
+              {availableOrders.length > 0 && <Text style={styles.newBadge}> NEW</Text>}
+            </Text>
+          </Pressable>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.list}>
+          {loading ? (
+            <>
+              <OrderCardSkeleton />
+              <OrderCardSkeleton />
+              <OrderCardSkeleton />
+            </>
+          ) : tab === "available" ? (
+            availableOrders.length === 0 ? (
+              <View style={styles.empty}>
+                <MaterialIcons name="inbox" size={56} color="#2a1508" />
+                <Text style={styles.emptyText}>No available orders right now</Text>
+                <Text style={{ color: "#3a1e0a", fontSize: 13, textAlign: "center" }}>New orders will appear here when ready for pickup</Text>
+              </View>
+            ) : (
+              availableOrders.map((order) => (
+                <View key={order.id} style={[styles.card, { borderColor: "#f8a91f" }]}>
+                  <View style={styles.cardHeader}>
+                    <Text style={styles.orderId}>#{order.id.slice(-6).toUpperCase()}</Text>
+                    <View style={[styles.statusBadge, { backgroundColor: "#f8a91f22" }]}>
+                      <Text style={[styles.statusText, { color: "#f8a91f" }]}>READY FOR PICKUP</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.restaurant}>{order.restaurantName}</Text>
+                  <View style={styles.row}>
+                    <MaterialIcons name="place" size={14} color="#805032" />
+                    <Text style={styles.address}>{order.deliveryAddress}</Text>
+                  </View>
+                  <Text style={styles.items}>{order.items?.map(i => `${i.quantity}x ${i.name}`).join(", ")}</Text>
+                  <Text style={styles.total}>₦{order.total?.toLocaleString()}</Text>
+                  <Pressable
+                    style={[styles.actionBtn, { backgroundColor: "#f8a91f" }, updatingId === order.id && { opacity: 0.6 }]}
+                    onPress={() => selfAssign(order.id)}
+                    disabled={updatingId !== null}
+                  >
+                    {updatingId === order.id
+                      ? <ActivityIndicator color="#1a0d06" size="small" />
+                      : <Text style={styles.actionBtnText}>Accept & Start Delivery</Text>}
+                  </Pressable>
+                </View>
+              ))
+            )
+          ) : orders.length === 0 ? (
             <View style={styles.empty}>
-              <MaterialIcons name="inbox" size={56} color="#2a1508" />
-              <Text style={styles.emptyText}>No available orders right now</Text>
-              <Text style={{ color: "#3a1e0a", fontSize: 13, textAlign: "center" }}>New orders will appear here when ready for pickup</Text>
+              <MaterialIcons name="delivery-dining" size={56} color="#2a1508" />
+              <Text style={styles.emptyText}>No active orders assigned to you</Text>
             </View>
           ) : (
-            availableOrders.map((order) => (
-              <View key={order.id} style={[styles.card, { borderColor: "#f8a91f" }]}>
+            orders.map((order) => (
+              <View key={order.id} style={styles.card}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.orderId}>#{order.id.slice(-6).toUpperCase()}</Text>
-                  <View style={[styles.statusBadge, { backgroundColor: "#f8a91f22" }]}>
-                    <Text style={[styles.statusText, { color: "#f8a91f" }]}>READY FOR PICKUP</Text>
+                  <View style={[styles.statusBadge, order.status === "on_delivery" && styles.statusActive]}>
+                    <Text style={styles.statusText}>{STATUS_LABEL[order.status] ?? order.status}</Text>
                   </View>
                 </View>
+
                 <Text style={styles.restaurant}>{order.restaurantName}</Text>
                 <View style={styles.row}>
                   <MaterialIcons name="place" size={14} color="#805032" />
@@ -213,72 +248,40 @@ function DriverDashboardContent({ profile }: { profile: ReturnType<typeof useBus
                 </View>
                 <Text style={styles.items}>{order.items?.map(i => `${i.quantity}x ${i.name}`).join(", ")}</Text>
                 <Text style={styles.total}>₦{order.total?.toLocaleString()}</Text>
-                <Pressable
-                  style={[styles.actionBtn, { backgroundColor: "#f8a91f" }, updatingId === order.id && { opacity: 0.6 }]}
-                  onPress={() => selfAssign(order.id)}
-                  disabled={updatingId !== null}
-                >
-                  {updatingId === order.id
-                    ? <ActivityIndicator color="#1a0d06" size="small" />
-                    : <Text style={styles.actionBtnText}>Accept & Start Delivery</Text>}
-                </Pressable>
+
+                {STATUS_FLOW[order.status] && (
+                  <View style={styles.btnRow}>
+                    <Pressable
+                      style={[styles.actionBtn, { flex: 1 }, updatingId === order.id && { opacity: 0.6 }]}
+                      onPress={() => updateStatus(order)}
+                      disabled={updatingId !== null}
+                    >
+                      {updatingId === order.id
+                        ? <ActivityIndicator color="#1a0d06" size="small" />
+                        : <Text style={styles.actionBtnText}>
+                            Mark as {STATUS_LABEL[STATUS_FLOW[order.status]]}
+                          </Text>}
+                    </Pressable>
+                    <Pressable
+                      style={styles.mapBtn}
+                      onPress={() => router.push(`/(app)/driver-map?orderId=${order.id}` as never)}
+                    >
+                      <MaterialIcons name="map" size={20} color="#ff7941" />
+                    </Pressable>
+                  </View>
+                )}
               </View>
             ))
-          )
-        ) : orders.length === 0 ? (
-          <View style={styles.empty}>
-            <MaterialIcons name="delivery-dining" size={56} color="#2a1508" />
-            <Text style={styles.emptyText}>No active orders assigned to you</Text>
-          </View>
-        ) : (
-          orders.map((order) => (
-            <View key={order.id} style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.orderId}>#{order.id.slice(-6).toUpperCase()}</Text>
-                <View style={[styles.statusBadge, order.status === "on_delivery" && styles.statusActive]}>
-                  <Text style={styles.statusText}>{STATUS_LABEL[order.status] ?? order.status}</Text>
-                </View>
-              </View>
-
-              <Text style={styles.restaurant}>{order.restaurantName}</Text>
-              <View style={styles.row}>
-                <MaterialIcons name="place" size={14} color="#805032" />
-                <Text style={styles.address}>{order.deliveryAddress}</Text>
-              </View>
-              <Text style={styles.items}>{order.items?.map(i => `${i.quantity}x ${i.name}`).join(", ")}</Text>
-              <Text style={styles.total}>₦{order.total?.toLocaleString()}</Text>
-
-              {STATUS_FLOW[order.status] && (
-                <View style={styles.btnRow}>
-                  <Pressable
-                    style={[styles.actionBtn, { flex: 1 }, updatingId === order.id && { opacity: 0.6 }]}
-                    onPress={() => updateStatus(order)}
-                    disabled={updatingId !== null}
-                  >
-                    {updatingId === order.id
-                      ? <ActivityIndicator color="#1a0d06" size="small" />
-                      : <Text style={styles.actionBtnText}>
-                          Mark as {STATUS_LABEL[STATUS_FLOW[order.status]]}
-                        </Text>}
-                  </Pressable>
-                  <Pressable
-                    style={styles.mapBtn}
-                    onPress={() => router.push(`/(app)/driver-map?orderId=${order.id}` as never)}
-                  >
-                    <MaterialIcons name="map" size={20} color="#ff7941" />
-                  </Pressable>
-                </View>
-              )}
-            </View>
-          ))
-        )}
-      </ScrollView>
+          )}
+        </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#1a0d06" },
+  container: { flex: 1, width: "100%", maxWidth: 600, alignSelf: "center" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", padding: 20, paddingBottom: 8 },
   title: { color: "#ffd4bd", fontSize: 24, fontWeight: "900" },
   subtitle: { color: "#6b3a1f", fontSize: 13, marginTop: 2 },

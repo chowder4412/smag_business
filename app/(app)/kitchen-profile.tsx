@@ -126,82 +126,84 @@ function KitchenProfileContent({ profile }: { profile: ReturnType<typeof useBusi
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <Pressable style={styles.backBtn} onPress={() => router.back()}>
-          <MaterialIcons name="arrow-back" size={22} color="#4caf50" />
-        </Pressable>
-        <Text style={styles.title}>Restaurant Profile</Text>
-        <Pressable style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-          {saving ? <ActivityIndicator color="#1a0d06" size="small" /> : <Text style={styles.saveBtnText}>Save</Text>}
-        </Pressable>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Open/Close toggle */}
-        <View style={styles.toggleCard}>
-          <View>
-            <Text style={styles.toggleLabel}>Restaurant Status</Text>
-            <Text style={styles.toggleSub}>{form.isOpen ? "Currently accepting orders" : "Currently closed"}</Text>
-          </View>
-          <Switch
-            value={form.isOpen}
-            onValueChange={(v) => set("isOpen")(v)}
-            trackColor={{ false: "#3a1e0a", true: "#4caf50" }}
-            thumbColor="#fff"
-          />
-        </View>
-
-        <Field label="Restaurant Name" value={form.name} onChange={set("name")} placeholder="The Gourmet Kitchen" />
-        <Field label="Cuisine Type" value={form.cuisine} onChange={set("cuisine")} placeholder="Nigerian / Italian / Fast Food" />
-        <Field label="Address" value={form.address} onChange={set("address")} placeholder="123 Main Street, Lagos" />
-        <Field label="Cover Image URL" value={form.imageUrl} onChange={set("imageUrl")} placeholder="https://..." keyboard="url" />
-
-        <View style={styles.row}>
-          <View style={{ flex: 1 }}>
-            <Field label="Delivery Time (e.g. 20-30)" value={form.deliveryMinutes} onChange={set("deliveryMinutes")} placeholder="20-30" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Field label="Delivery Fee (₦)" value={form.deliveryFee} onChange={set("deliveryFee")} placeholder="500" keyboard="numeric" />
-          </View>
-        </View>
-
-        <View style={styles.row}>
-          <View style={{ flex: 1 }}>
-            <Field label="Minimum Order (₦)" value={form.minimumOrder} onChange={set("minimumOrder")} placeholder="2000" keyboard="numeric" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Field label="Opening Hours" value={form.openingHours} onChange={set("openingHours")} placeholder="9am - 10pm" />
-          </View>
-        </View>
-
-        <Field label="Description" value={form.description} onChange={set("description")} placeholder="What makes your kitchen special?" multiline />
-
-        {/* Coordinates */}
-        <View style={styles.coordCard}>
-          <View style={styles.coordHeader}>
-            <Text style={styles.coordTitle}>Location Coordinates</Text>
-            <Text style={styles.coordSub}>Used to show your restaurant in nearby search results</Text>
-          </View>
-          <Pressable style={[styles.locBtn, locating && { opacity: 0.6 }]} onPress={useMyLocation} disabled={locating}>
-            {locating
-              ? <ActivityIndicator color="#1a0d06" size="small" />
-              : <><MaterialIcons name="my-location" size={16} color="#1a0d06" /><Text style={styles.locBtnText}>Use My Current Location</Text></>}
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Pressable style={styles.backBtn} onPress={() => router.back()}>
+            <MaterialIcons name="arrow-back" size={22} color="#4caf50" />
           </Pressable>
+          <Text style={styles.title}>Restaurant Profile</Text>
+          <Pressable style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
+            {saving ? <ActivityIndicator color="#1a0d06" size="small" /> : <Text style={styles.saveBtnText}>Save</Text>}
+          </Pressable>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.content}>
+          {/* Open/Close toggle */}
+          <View style={styles.toggleCard}>
+            <View>
+              <Text style={styles.toggleLabel}>Restaurant Status</Text>
+              <Text style={styles.toggleSub}>{form.isOpen ? "Currently accepting orders" : "Currently closed"}</Text>
+            </View>
+            <Switch
+              value={form.isOpen}
+              onValueChange={(v) => set("isOpen")(v)}
+              trackColor={{ false: "#3a1e0a", true: "#4caf50" }}
+              thumbColor="#fff"
+            />
+          </View>
+
+          <Field label="Restaurant Name" value={form.name} onChange={set("name")} placeholder="The Gourmet Kitchen" />
+          <Field label="Cuisine Type" value={form.cuisine} onChange={set("cuisine")} placeholder="Nigerian / Italian / Fast Food" />
+          <Field label="Address" value={form.address} onChange={set("address")} placeholder="123 Main Street, Lagos" />
+          <Field label="Cover Image URL" value={form.imageUrl} onChange={set("imageUrl")} placeholder="https://..." keyboard="url" />
+
           <View style={styles.row}>
             <View style={{ flex: 1 }}>
-              <Field label="Latitude" value={form.latitude} onChange={set("latitude")} placeholder="6.4281" keyboard="numeric" />
+              <Field label="Delivery Time (e.g. 20-30)" value={form.deliveryMinutes} onChange={set("deliveryMinutes")} placeholder="20-30" />
             </View>
             <View style={{ flex: 1 }}>
-              <Field label="Longitude" value={form.longitude} onChange={set("longitude")} placeholder="3.4219" keyboard="numeric" />
+              <Field label="Delivery Fee (₦)" value={form.deliveryFee} onChange={set("deliveryFee")} placeholder="500" keyboard="numeric" />
             </View>
           </View>
-          {form.latitude && form.longitude ? (
-            <Text style={styles.coordSet}>✓ Coordinates set — your restaurant will appear in nearby results</Text>
-          ) : (
-            <Text style={styles.coordMissing}>⚠ No coordinates — tap "Use My Location" or enter manually</Text>
-          )}
-        </View>
-      </ScrollView>
+
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Field label="Minimum Order (₦)" value={form.minimumOrder} onChange={set("minimumOrder")} placeholder="2000" keyboard="numeric" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Field label="Opening Hours" value={form.openingHours} onChange={set("openingHours")} placeholder="9am - 10pm" />
+            </View>
+          </View>
+
+          <Field label="Description" value={form.description} onChange={set("description")} placeholder="What makes your kitchen special?" multiline />
+
+          {/* Coordinates */}
+          <View style={styles.coordCard}>
+            <View style={styles.coordHeader}>
+              <Text style={styles.coordTitle}>Location Coordinates</Text>
+              <Text style={styles.coordSub}>Used to show your restaurant in nearby search results</Text>
+            </View>
+            <Pressable style={[styles.locBtn, locating && { opacity: 0.6 }]} onPress={useMyLocation} disabled={locating}>
+              {locating
+                ? <ActivityIndicator color="#1a0d06" size="small" />
+                : <><MaterialIcons name="my-location" size={16} color="#1a0d06" /><Text style={styles.locBtnText}>Use My Current Location</Text></>}
+            </Pressable>
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Field label="Latitude" value={form.latitude} onChange={set("latitude")} placeholder="6.4281" keyboard="numeric" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Field label="Longitude" value={form.longitude} onChange={set("longitude")} placeholder="3.4219" keyboard="numeric" />
+              </View>
+            </View>
+            {form.latitude && form.longitude ? (
+              <Text style={styles.coordSet}>✓ Coordinates set — your restaurant will appear in nearby results</Text>
+            ) : (
+              <Text style={styles.coordMissing}>⚠ No coordinates — tap "Use My Location" or enter manually</Text>
+            )}
+          </View>
+        </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -235,6 +237,7 @@ function Field({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#1a0d06" },
+  container: { flex: 1, width: "100%", maxWidth: 600, alignSelf: "center" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   header: { flexDirection: "row", alignItems: "center", gap: 10, padding: 16, paddingBottom: 8 },
   backBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: "#2a1508", alignItems: "center", justifyContent: "center" },

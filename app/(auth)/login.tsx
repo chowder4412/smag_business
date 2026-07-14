@@ -2,7 +2,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  ActivityIndicator, Alert, Pressable, ScrollView,
+  ActivityIndicator, Alert, FlatList, Modal, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,22 +19,30 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.logoWrap}>
-          <MaterialIcons name="storefront" size={44} color="#ff7941" />
-          <Text style={styles.appName}>Smag Business</Text>
-          <Text style={styles.appSub}>For drivers, kitchens & staff</Text>
-        </View>
+        <View style={styles.container}>
+          {/* Logo & Header */}
+          <View style={styles.logoWrap}>
+            <View style={styles.logoBadge}>
+              <MaterialIcons name="storefront" size={40} color="#1a0d06" />
+            </View>
+            <Text style={styles.appName}>Smag Business</Text>
+            <Text style={styles.appSub}>For drivers, kitchens & staff</Text>
+          </View>
 
-        {/* Tab switcher */}
-        <View style={styles.tabRow}>
-          <TabBtn label="Sign In" active={tab === "signin"} onPress={() => setTab("signin")} />
-          <TabBtn label="Driver" active={tab === "driver"} onPress={() => setTab("driver")} />
-          <TabBtn label="Kitchen" active={tab === "kitchen"} onPress={() => setTab("kitchen")} />
-        </View>
+          {/* Segmented Tab Row */}
+          <View style={styles.tabRow}>
+            <TabBtn label="Sign In" active={tab === "signin"} onPress={() => setTab("signin")} />
+            <TabBtn label="Driver" active={tab === "driver"} onPress={() => setTab("driver")} />
+            <TabBtn label="Kitchen" active={tab === "kitchen"} onPress={() => setTab("kitchen")} />
+          </View>
 
-        {tab === "signin" && <SignInForm router={router} />}
-        {tab === "driver" && <DriverRegisterForm onSuccess={() => setTab("signin")} />}
-        {tab === "kitchen" && <KitchenRegisterForm onSuccess={() => setTab("signin")} />}
+          {/* Core Content Card */}
+          <View style={styles.card}>
+            {tab === "signin" && <SignInForm router={router} />}
+            {tab === "driver" && <DriverRegisterForm onSuccess={() => setTab("signin")} />}
+            {tab === "kitchen" && <KitchenRegisterForm onSuccess={() => setTab("signin")} />}
+          </View>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -72,12 +80,31 @@ function SignInForm({ router }: { router: { replace: (href: string) => void } })
     <View style={styles.form}>
       <Text style={styles.formTitle}>Welcome back</Text>
       <Text style={styles.formSub}>Sign in with the credentials from your invite email.</Text>
-      <Field label="Email" value={email} onChange={(t) => { setEmail(t); setError(null); }} keyboard="email-address" placeholder="you@smag.com" />
-      <Field label="Password" value={password} onChange={(t) => { setPassword(t); setError(null); }} secure placeholder="••••••••" />
+      
+      <Field 
+        label="Email" 
+        value={email} 
+        onChange={(t) => { setEmail(t); setError(null); }} 
+        keyboard="email-address" 
+        placeholder="you@smag.com" 
+        icon="mail-outline" 
+      />
+      
+      <Field 
+        label="Password" 
+        value={password} 
+        onChange={(t) => { setPassword(t); setError(null); }} 
+        secure 
+        placeholder="••••••••" 
+        icon="lock-outline" 
+      />
+      
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable style={[styles.btn, loading && { opacity: 0.6 }]} onPress={handleLogin} disabled={loading}>
-        {loading ? <ActivityIndicator color="#1a0d06" /> : <Text style={styles.btnText}>Sign In</Text>}
+      
+      <Pressable style={[styles.btn, { backgroundColor: "#ff7941" }, loading && { opacity: 0.6 }]} onPress={handleLogin} disabled={loading}>
+        {loading ? <ActivityIndicator color="#1a0d06" /> : <Text style={[styles.btnText, { color: "#1a0d06" }]}>Sign In</Text>}
       </Pressable>
+      
       <Text style={styles.hint}>First time? Use the "Set Up My Account" link from your invite email.</Text>
     </View>
   );
@@ -100,10 +127,6 @@ function DriverRegisterForm({ onSuccess }: { onSuccess: () => void }) {
     setError(null);
     setLoading(true);
     try {
-      // Check for duplicate application
-      const existing = await getDocs(query(collection(db, "driver_applications"), where("email", "==", email.trim().toLowerCase())));
-      if (!existing.empty) { setError("An application with this email already exists."); return; }
-
       await addDoc(collection(db, "driver_applications"), {
         name: name.trim(),
         email: email.trim().toLowerCase(),
@@ -130,15 +153,18 @@ function DriverRegisterForm({ onSuccess }: { onSuccess: () => void }) {
     <View style={styles.form}>
       <Text style={styles.formTitle}>Register as Driver</Text>
       <Text style={styles.formSub}>Apply to deliver for Smag. We'll review and send your login credentials.</Text>
-      <Field label="Full Name" value={form.name} onChange={set("name")} placeholder="John Doe" />
-      <Field label="Email Address" value={form.email} onChange={set("email")} keyboard="email-address" placeholder="john@example.com" />
-      <Field label="Phone Number" value={form.phone} onChange={set("phone")} keyboard="phone-pad" placeholder="+234 801 234 5678" />
-      <Field label="Vehicle Type" value={form.vehicleType} onChange={set("vehicleType")} placeholder="Motorcycle / Car / Bicycle" />
-      <Field label="Vehicle Plate Number" value={form.vehiclePlate} onChange={set("vehiclePlate")} placeholder="ABC-123-XY" caps="characters" />
-      <Field label="Driver's License Number (optional)" value={form.licenseNumber} onChange={set("licenseNumber")} placeholder="DL-XXXXXXXX" />
+      
+      <Field label="Full Name" value={form.name} onChange={set("name")} placeholder="John Doe" icon="person-outline" />
+      <Field label="Email Address" value={form.email} onChange={set("email")} keyboard="email-address" placeholder="john@example.com" icon="mail-outline" />
+      <Field label="Phone Number" value={form.phone} onChange={set("phone")} keyboard="phone-pad" placeholder="+234 801 234 5678" icon="phone-android" />
+      <VehicleSelect label="Vehicle Type" value={form.vehicleType} onSelect={set("vehicleType")} placeholder="Select vehicle type..." icon="directions-bike" />
+      <Field label="Vehicle Plate Number" value={form.vehiclePlate} onChange={set("vehiclePlate")} placeholder="ABC-123-XY" caps="characters" icon="local-offer" />
+      <Field label="Driver's License Number (optional)" value={form.licenseNumber} onChange={set("licenseNumber")} placeholder="DL-XXXXXXXX" icon="badge" />
+      
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable style={[styles.btn, { backgroundColor: "#ff7941" }, loading && { opacity: 0.6 }]} onPress={submit} disabled={loading}>
-        {loading ? <ActivityIndicator color="#1a0d06" /> : <Text style={styles.btnText}>Submit Driver Application</Text>}
+      
+      <Pressable style={[styles.btn, { backgroundColor: "#f8a91f" }, loading && { opacity: 0.6 }]} onPress={submit} disabled={loading}>
+        {loading ? <ActivityIndicator color="#1a0d06" /> : <Text style={[styles.btnText, { color: "#1a0d06" }]}>Submit Driver Application</Text>}
       </Pressable>
     </View>
   );
@@ -164,9 +190,6 @@ function KitchenRegisterForm({ onSuccess }: { onSuccess: () => void }) {
     setError(null);
     setLoading(true);
     try {
-      const existing = await getDocs(query(collection(db, "kitchen_applications"), where("email", "==", email.trim().toLowerCase())));
-      if (!existing.empty) { setError("An application with this email already exists."); return; }
-
       await addDoc(collection(db, "kitchen_applications"), {
         businessName: businessName.trim(),
         ownerName: ownerName.trim(),
@@ -195,24 +218,27 @@ function KitchenRegisterForm({ onSuccess }: { onSuccess: () => void }) {
     <View style={styles.form}>
       <Text style={styles.formTitle}>Register Your Kitchen</Text>
       <Text style={styles.formSub}>Apply to list your restaurant on Smag. Once approved, you can add your menu and start receiving orders.</Text>
-      <Field label="Business / Restaurant Name" value={form.businessName} onChange={set("businessName")} placeholder="The Gourmet Kitchen" />
-      <Field label="Owner Full Name" value={form.ownerName} onChange={set("ownerName")} placeholder="Jane Smith" />
-      <Field label="Business Email" value={form.email} onChange={set("email")} keyboard="email-address" placeholder="hello@yourkitchen.com" />
-      <Field label="Phone Number" value={form.phone} onChange={set("phone")} keyboard="phone-pad" placeholder="+234 801 234 5678" />
-      <Field label="Restaurant Address" value={form.address} onChange={set("address")} placeholder="123 Main Street, Lagos" />
-      <Field label="Cuisine Type" value={form.cuisine} onChange={set("cuisine")} placeholder="Nigerian / Italian / Fast Food" />
-      <Field label="Opening Hours (optional)" value={form.openingHours} onChange={set("openingHours")} placeholder="Mon-Fri 9am-10pm" />
-      <Field label="Brief Description (optional)" value={form.description} onChange={set("description")} placeholder="What makes your kitchen special?" multiline />
+      
+      <Field label="Business / Restaurant Name" value={form.businessName} onChange={set("businessName")} placeholder="The Gourmet Kitchen" icon="storefront" />
+      <Field label="Owner Full Name" value={form.ownerName} onChange={set("ownerName")} placeholder="Jane Smith" icon="person-outline" />
+      <Field label="Business Email" value={form.email} onChange={set("email")} keyboard="email-address" placeholder="hello@yourkitchen.com" icon="mail-outline" />
+      <Field label="Phone Number" value={form.phone} onChange={set("phone")} keyboard="phone-pad" placeholder="+234 801 234 5678" icon="phone-android" />
+      <Field label="Restaurant Address" value={form.address} onChange={set("address")} placeholder="123 Main Street, Lagos" icon="place" />
+      <Field label="Cuisine Type" value={form.cuisine} onChange={set("cuisine")} placeholder="Nigerian / Italian / Fast Food" icon="restaurant" />
+      <Field label="Opening Hours (optional)" value={form.openingHours} onChange={set("openingHours")} placeholder="Mon-Fri 9am-10pm" icon="access-time" />
+      <Field label="Brief Description (optional)" value={form.description} onChange={set("description")} placeholder="What makes your kitchen special?" multiline icon="description" />
+      
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      
       <Pressable style={[styles.btn, { backgroundColor: "#4caf50" }, loading && { opacity: 0.6 }]} onPress={submit} disabled={loading}>
-        {loading ? <ActivityIndicator color="#1a0d06" /> : <Text style={styles.btnText}>Submit Kitchen Application</Text>}
+        {loading ? <ActivityIndicator color="#1a0d06" /> : <Text style={[styles.btnText, { color: "#1a0d06" }]}>Submit Kitchen Application</Text>}
       </Pressable>
     </View>
   );
 }
 
 function Field({
-  label, value, onChange, placeholder, keyboard, secure, caps, multiline
+  label, value, onChange, placeholder, keyboard, secure, caps, multiline, icon
 }: {
   label: string;
   value: string;
@@ -222,44 +248,327 @@ function Field({
   secure?: boolean;
   caps?: "none" | "characters" | "words";
   multiline?: boolean;
+  icon?: string;
 }) {
+  const [isFocused, setIsFocused] = useState(false);
+
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput
-        style={[styles.input, multiline && { minHeight: 80, textAlignVertical: "top" }]}
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor="#3a1e0a"
-        keyboardType={keyboard ?? "default"}
-        secureTextEntry={secure}
-        autoCapitalize={caps ?? (secure || keyboard === "email-address" ? "none" : "words")}
-        multiline={multiline}
-      />
+      <View style={[
+        styles.inputContainer,
+        multiline && { alignItems: "flex-start", paddingTop: 12 },
+        isFocused && styles.inputContainerFocused
+      ]}>
+        {icon && (
+          <MaterialIcons 
+            name={icon as any} 
+            size={18} 
+            color={isFocused ? "#ff7941" : "#805032"} 
+            style={[styles.inputIcon, multiline && { marginTop: 4 }]} 
+          />
+        )}
+        <TextInput
+          style={[styles.input, multiline && { minHeight: 80, textAlignVertical: "top" }]}
+          value={value}
+          onChangeText={onChange}
+          placeholder={placeholder}
+          placeholderTextColor="#543019"
+          keyboardType={keyboard ?? "default"}
+          secureTextEntry={secure}
+          autoCapitalize={caps ?? (secure || keyboard === "email-address" ? "none" : "words")}
+          multiline={multiline}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+        />
+      </View>
+    </View>
+  );
+}
+
+function VehicleSelect({
+  label, value, onSelect, placeholder, icon
+}: {
+  label: string;
+  value: string;
+  onSelect: (v: string) => void;
+  placeholder?: string;
+  icon?: string;
+}) {
+  const [modalVisible, setModalVisible] = useState(false);
+  const vehicles = [
+    "Honda CG125",
+    "Honda ACE 125",
+    "Honda CB125",
+    "Bajaj Boxer BM100",
+    "Bajaj Boxer 100",
+    "Bajaj Boxer 150",
+    "Bajaj Pulsar 150",
+    "TVS HLX 125",
+    "TVS HLX+ KS",
+    "TVS HLX+ ES",
+    "TVS Star HLX",
+    "Car",
+    "Bicycle",
+    "Other"
+  ];
+
+  return (
+    <View style={styles.fieldWrap}>
+      <Text style={styles.label}>{label}</Text>
+      <Pressable 
+        style={[styles.inputContainer, modalVisible && styles.inputContainerFocused]} 
+        onPress={() => setModalVisible(true)}
+      >
+        {icon && (
+          <MaterialIcons 
+            name={icon as any} 
+            size={18} 
+            color={modalVisible ? "#ff7941" : "#805032"} 
+            style={styles.inputIcon} 
+          />
+        )}
+        <Text style={[styles.selectText, !value && { color: "#543019" }]}>
+          {value || placeholder}
+        </Text>
+        <MaterialIcons 
+          name="arrow-drop-down" 
+          size={24} 
+          color="#805032" 
+          style={{ marginLeft: "auto" }} 
+        />
+      </Pressable>
+
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setModalVisible(false)}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Select Vehicle Type</Text>
+              <Pressable onPress={() => setModalVisible(false)}>
+                <MaterialIcons name="close" size={24} color="#ffd4bd" />
+              </Pressable>
+            </View>
+            <FlatList
+              data={vehicles}
+              keyExtractor={(item) => item}
+              contentContainerStyle={styles.modalList}
+              renderItem={({ item }) => (
+                <Pressable
+                  style={[
+                    styles.modalOption,
+                    value === item && styles.modalOptionActive
+                  ]}
+                  onPress={() => {
+                    onSelect(item);
+                    setModalVisible(false);
+                  }}
+                >
+                  <Text style={[
+                    styles.modalOptionText,
+                    value === item && styles.modalOptionTextActive
+                  ]}>
+                    {item}
+                  </Text>
+                  {value === item && (
+                    <MaterialIcons name="check" size={18} color="#ff7941" />
+                  )}
+                </Pressable>
+              )}
+            />
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#1a0d06" },
-  scroll: { paddingHorizontal: 24, paddingTop: 48, paddingBottom: 40 },
+  scroll: { paddingHorizontal: 16, paddingTop: 32, paddingBottom: 40 },
+  container: {
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+    gap: 8,
+  },
   logoWrap: { alignItems: "center", marginBottom: 28 },
-  appName: { color: "#ffd4bd", fontSize: 28, fontWeight: "900", marginTop: 10 },
+  logoBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: 22,
+    backgroundColor: "#ff7941",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#ff7941",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  appName: { color: "#ffd4bd", fontSize: 28, fontWeight: "900", marginTop: 14, letterSpacing: 0.5 },
   appSub: { color: "#6b3a1f", fontSize: 14, marginTop: 4 },
-  tabRow: { flexDirection: "row", gap: 8, marginBottom: 24 },
-  tabBtn: { flex: 1, paddingVertical: 10, borderRadius: 999, backgroundColor: "#2a1508", alignItems: "center" },
-  tabBtnActive: { backgroundColor: "#ff7941" },
-  tabText: { color: "#6b3a1f", fontWeight: "700", fontSize: 13 },
-  tabTextActive: { color: "#1a0d06" },
+  
+  tabRow: { 
+    flexDirection: "row", 
+    backgroundColor: "#2a1508", 
+    padding: 6, 
+    borderRadius: 999, 
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: "#3a1e0a",
+  },
+  tabBtn: { 
+    flex: 1, 
+    paddingVertical: 12, 
+    borderRadius: 999, 
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tabBtnActive: { 
+    backgroundColor: "#ff7941",
+    shadowColor: "#ff7941",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  tabText: { 
+    color: "#805032", 
+    fontWeight: "800", 
+    fontSize: 13,
+  },
+  tabTextActive: { 
+    color: "#1a0d06", 
+  },
+  
+  card: {
+    backgroundColor: "#2a1508",
+    borderRadius: 28,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: "#3a1e0a",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.4,
+    shadowRadius: 20,
+    elevation: 10,
+  },
   form: { gap: 4 },
-  formTitle: { color: "#ffd4bd", fontSize: 22, fontWeight: "900", marginBottom: 4 },
-  formSub: { color: "#6b3a1f", fontSize: 13, lineHeight: 20, marginBottom: 16 },
-  fieldWrap: { marginBottom: 12 },
-  label: { color: "#c49070", fontSize: 12, fontWeight: "700", marginBottom: 6 },
-  input: { backgroundColor: "#2a1508", borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 15, color: "#ffd4bd", borderWidth: 1, borderColor: "#3a1e0a" },
-  error: { color: "#fb5151", fontSize: 13, marginTop: 4, marginBottom: 4 },
-  btn: { marginTop: 8, backgroundColor: "#ff7941", borderRadius: 999, paddingVertical: 16, alignItems: "center" },
-  btnText: { color: "#1a0d06", fontWeight: "900", fontSize: 16 },
-  hint: { marginTop: 16, color: "#3a1e0a", fontSize: 12, lineHeight: 18, textAlign: "center" }
+  formTitle: { color: "#ffd4bd", fontSize: 22, fontWeight: "900", marginBottom: 6 },
+  formSub: { color: "#6b3a1f", fontSize: 13, lineHeight: 20, marginBottom: 20 },
+  fieldWrap: { marginBottom: 16 },
+  label: { color: "#805032", fontSize: 12, fontWeight: "800", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 },
+  
+  inputContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#1a0d06",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#3a1e0a",
+    paddingHorizontal: 16,
+  },
+  inputContainerFocused: {
+    borderColor: "#ff7941",
+    backgroundColor: "#1d0e06",
+  },
+  inputIcon: {
+    marginRight: 12,
+  },
+  input: { 
+    flex: 1, 
+    paddingVertical: 14, 
+    fontSize: 15, 
+    color: "#ffd4bd",
+  },
+
+  error: { color: "#fb5151", fontSize: 13, marginTop: 4, marginBottom: 8 },
+  btn: { 
+    marginTop: 12, 
+    borderRadius: 999, 
+    paddingVertical: 16, 
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  btnText: { fontWeight: "900", fontSize: 16, letterSpacing: 0.5 },
+  hint: { marginTop: 18, color: "#543019", fontSize: 12, lineHeight: 18, textAlign: "center" },
+  selectText: {
+    flex: 1,
+    paddingVertical: 14,
+    fontSize: 15,
+    color: "#ffd4bd",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  modalContent: {
+    backgroundColor: "#2a1508",
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "#3a1e0a",
+    width: "100%",
+    maxWidth: 400,
+    maxHeight: "75%",
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "#3a1e0a",
+  },
+  modalTitle: {
+    color: "#ffd4bd",
+    fontSize: 18,
+    fontWeight: "900",
+  },
+  modalList: {
+    padding: 12,
+  },
+  modalOption: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 14,
+    marginBottom: 6,
+    backgroundColor: "#1a0d06",
+    borderWidth: 1,
+    borderColor: "#3a1e0a",
+  },
+  modalOptionActive: {
+    borderColor: "#ff7941",
+    backgroundColor: "#ff794110",
+  },
+  modalOptionText: {
+    color: "#ffd4bd",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  modalOptionTextActive: {
+    color: "#ff7941",
+    fontWeight: "800",
+  }
 });

@@ -17,6 +17,9 @@
     "ios": {
       "bundleIdentifier": "com.smag.business",
       "googleServicesFile": "./GoogleService-Info.plist",
+      "config": {
+        "googleMapsApiKey": "$(GOOGLE_MAPS_API_KEY)"
+      },
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Smag Business uses your location to update delivery tracking.",
         "ITSAppUsesNonExemptEncryption": false
@@ -25,6 +28,11 @@
     "android": {
       "package": "com.smag.business",
       "googleServicesFile": "./google-services.json",
+      "config": {
+        "googleMaps": {
+          "apiKey": "$(GOOGLE_MAPS_API_KEY)"
+        }
+      },
       "permissions": [
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION"
@@ -46,12 +54,7 @@
           "locationWhenInUsePermission": "Allow Smag Business to use your location for delivery tracking."
         }
       ],
-      [
-        "react-native-maps",
-        {
-          "googleMapsApiKey": "$(GOOGLE_MAPS_API_KEY)"
-        }
-      ]
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": true
