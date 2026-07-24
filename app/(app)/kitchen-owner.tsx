@@ -59,7 +59,7 @@ function KitchenOwnerDashboardContent({ profile }: { profile: ReturnType<typeof 
     const menuQ = query(collection(db, "external_menu_items"), where("restaurantId", "==", restaurantId));
     const unsubMenu = onSnapshot(menuQ, (snap) => {
       setMenuItems(snap.docs.map((d) => ({ id: d.id, ...d.data() } as MenuItem)));
-    });
+    }, () => {});
     return () => { unsubMenu(); };
   }, [restaurantId]);
 

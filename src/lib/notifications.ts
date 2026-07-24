@@ -15,39 +15,43 @@ Notifications.setNotificationHandler({
 });
 
 export async function registerForPushNotifications(): Promise<string | null> {
-  if (!Device.isDevice) return null;
+  if (Platform.OS === "web" || !Device.isDevice) return null;
 
-  const { status: existing } = await Notifications.getPermissionsAsync();
-  let finalStatus = existing;
+  try {
+    const { status: existing } = await Notifications.getPermissionsAsync();
+    let finalStatus = existing;
 
-  if (existing !== "granted") {
-    const { status } = await Notifications.requestPermissionsAsync();
-    finalStatus = status;
-  }
+    if (existing !== "granted") {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
+    }
 
-  if (finalStatus !== "granted") return null;
+    if (finalStatus !== "granted") return null;
 
-  if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("orders", {
-      name: "New Orders",
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      sound: "default"
+    if (Platform.OS === "android") {
+      await Notifications.setNotificationChannelAsync("orders", {
+        name: "New Orders",
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        sound: "default"
+      });
+    }
+
+    const token = (await Notifications.getExpoPushTokenAsync({
+      projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID
+    })).data;
+
+    await saveTokenToFirestore(token);
+
+    // Refresh token if it rotates
+    Notifications.addPushTokenListener(async ({ data: newToken }) => {
+      await saveTokenToFirestore(newToken);
     });
+
+    return token;
+  } catch {
+    return null;
   }
-
-  const token = (await Notifications.getExpoPushTokenAsync({
-    projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID
-  })).data;
-
-  await saveTokenToFirestore(token);
-
-  // Refresh token if it rotates
-  Notifications.addPushTokenListener(async ({ data: newToken }) => {
-    await saveTokenToFirestore(newToken);
-  });
-
-  return token;
 }
 
 async function saveTokenToFirestore(token: string) {

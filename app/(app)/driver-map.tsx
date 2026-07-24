@@ -48,7 +48,7 @@ function DriverMapContent() {
     return onSnapshot(doc(db, "orders", orderId), (snap) => {
       if (snap.exists()) setOrder({ id: snap.id, ...snap.data() } as Order);
       setLoading(false);
-    });
+    }, () => setLoading(false));
   }, [orderId]);
 
   // Watch driver's own GPS and broadcast to Firestore

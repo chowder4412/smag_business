@@ -2,7 +2,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  ActivityIndicator, Alert, FlatList, Modal, Pressable, ScrollView,
+  ActivityIndicator, Alert, FlatList, Modal, Platform, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -313,10 +313,13 @@ function Field({
   icon?: string;
 }) {
   const [isFocused, setIsFocused] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const isSecureField = Boolean(secure);
 
   return (
     <View style={styles.fieldWrap}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, isFocused && styles.labelFocused]}>{label}</Text>
       <View style={[
         styles.inputContainer,
         multiline && { alignItems: "flex-start", paddingTop: 12 },
@@ -325,24 +328,49 @@ function Field({
         {icon && (
           <MaterialIcons 
             name={icon as any} 
-            size={18} 
-            color={isFocused ? "#ff7941" : "#805032"} 
+            size={19} 
+            color={isFocused ? "#ff7941" : "#965936"} 
             style={[styles.inputIcon, multiline && { marginTop: 4 }]} 
           />
         )}
         <TextInput
-          style={[styles.input, multiline && { minHeight: 80, textAlignVertical: "top" }]}
+          style={[
+            styles.input, 
+            multiline && { minHeight: 80, textAlignVertical: "top" },
+            Platform.OS === "web" && ({ outlineStyle: "none", outlineWidth: 0 } as any)
+          ]}
           value={value}
           onChangeText={onChange}
           placeholder={placeholder}
-          placeholderTextColor="#543019"
+          placeholderTextColor="#7e4a2b"
           keyboardType={keyboard ?? "default"}
-          secureTextEntry={secure}
+          secureTextEntry={isSecureField && !showPassword}
           autoCapitalize={caps ?? (secure || keyboard === "email-address" ? "none" : "words")}
           multiline={multiline}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
         />
+        {isSecureField ? (
+          <Pressable 
+            onPress={() => setShowPassword(p => !p)} 
+            hitSlop={8}
+            style={{ padding: 4 }}
+          >
+            <MaterialIcons 
+              name={showPassword ? "visibility" : "visibility-off"} 
+              size={18} 
+              color={isFocused ? "#ff7941" : "#805032"} 
+            />
+          </Pressable>
+        ) : isFocused && value.length > 0 ? (
+          <Pressable 
+            onPress={() => onChange("")} 
+            hitSlop={8}
+            style={{ padding: 4 }}
+          >
+            <MaterialIcons name="cancel" size={16} color="#7e4a2b" />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -377,7 +405,7 @@ function VehicleSelect({
 
   return (
     <View style={styles.fieldWrap}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, modalVisible && styles.labelFocused]}>{label}</Text>
       <Pressable 
         style={[styles.inputContainer, modalVisible && styles.inputContainerFocused]} 
         onPress={() => setModalVisible(true)}
@@ -385,18 +413,18 @@ function VehicleSelect({
         {icon && (
           <MaterialIcons 
             name={icon as any} 
-            size={18} 
-            color={modalVisible ? "#ff7941" : "#805032"} 
+            size={19} 
+            color={modalVisible ? "#ff7941" : "#965936"} 
             style={styles.inputIcon} 
           />
         )}
-        <Text style={[styles.selectText, !value && { color: "#543019" }]}>
+        <Text style={[styles.selectText, !value && { color: "#7e4a2b" }]}>
           {value || placeholder}
         </Text>
         <MaterialIcons 
           name="arrow-drop-down" 
           size={24} 
-          color="#805032" 
+          color={modalVisible ? "#ff7941" : "#965936"} 
           style={{ marginLeft: "auto" }} 
         />
       </Pressable>
@@ -524,20 +552,26 @@ const styles = StyleSheet.create({
   formTitle: { color: "#ffd4bd", fontSize: 22, fontWeight: "900", marginBottom: 6 },
   formSub: { color: "#6b3a1f", fontSize: 13, lineHeight: 20, marginBottom: 20 },
   fieldWrap: { marginBottom: 16 },
-  label: { color: "#805032", fontSize: 12, fontWeight: "800", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 },
+  label: { color: "#965936", fontSize: 12, fontWeight: "800", marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.6 },
+  labelFocused: { color: "#ff7941" },
   
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#1a0d06",
+    backgroundColor: "#160b05",
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#3a1e0a",
+    borderWidth: 1.5,
+    borderColor: "#331a0b",
     paddingHorizontal: 16,
   },
   inputContainerFocused: {
     borderColor: "#ff7941",
-    backgroundColor: "#1d0e06",
+    backgroundColor: "#1f0f07",
+    shadowColor: "#ff7941",
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 5,
   },
   inputIcon: {
     marginRight: 12,
@@ -546,7 +580,9 @@ const styles = StyleSheet.create({
     flex: 1, 
     paddingVertical: 14, 
     fontSize: 15, 
-    color: "#ffd4bd",
+    fontWeight: "500",
+    color: "#fff0e6",
+    letterSpacing: 0.2,
   },
 
   error: { color: "#fb5151", fontSize: 13, marginTop: 4, marginBottom: 8 },
@@ -568,7 +604,9 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     fontSize: 15,
-    color: "#ffd4bd",
+    fontWeight: "500",
+    color: "#fff0e6",
+    letterSpacing: 0.2,
   },
   modalOverlay: {
     flex: 1,

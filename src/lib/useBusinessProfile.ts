@@ -101,7 +101,7 @@ export function useBusinessProfile(): { profile: BusinessProfile | null; loading
               restaurantId: String(next.restaurantId ?? prev.restaurantId ?? "") || undefined,
               restaurantName: String(next.restaurantName ?? prev.restaurantName ?? "") || undefined
             } : prev);
-          }));
+          }, () => {}));
           return;
         }
 

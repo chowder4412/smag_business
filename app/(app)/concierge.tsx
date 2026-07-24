@@ -46,7 +46,7 @@ function ConciergeDashboardContent({ profile }: { profile: ReturnType<typeof use
     const q = query(collection(db, "vip_chat_sessions"), orderBy("updatedAt", "desc"));
     return onSnapshot(q, (snap) => {
       setSessions(snap.docs.map((d) => ({ id: d.id, ...d.data() } as ChatSession)));
-    });
+    }, () => {});
   }, []);
 
   useEffect(() => {
@@ -55,7 +55,7 @@ function ConciergeDashboardContent({ profile }: { profile: ReturnType<typeof use
     return onSnapshot(q, (snap) => {
       setMessages(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Message)));
       setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
-    });
+    }, () => {});
   }, [activeSession]);
 
   async function sendReply() {

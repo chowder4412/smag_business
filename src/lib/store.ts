@@ -104,7 +104,7 @@ export const useBusinessStore = create<BusinessStore>((set, get) => ({
 
     const unsubAvailable = onSnapshot(availQ, (snap) => {
       set({ availableOrders: snap.docs.map((d) => ({ id: d.id, ...d.data() } as Order)) });
-    });
+    }, () => {});
 
     set({ _unsubAssigned: unsubAssigned, _unsubAvailable: unsubAvailable });
   },

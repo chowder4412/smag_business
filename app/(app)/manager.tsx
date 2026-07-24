@@ -42,11 +42,11 @@ function ManagerDashboardContent({ profile }: { profile: ReturnType<typeof useBu
     const unsubOrders = onSnapshot(ordersQ, (snap) => {
       setOrders(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Order)));
       setLoading(false);
-    });
+    }, () => setLoading(false));
     const empQ = query(collection(db, "employees"));
     const unsubEmp = onSnapshot(empQ, (snap) => {
       setEmployees(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Employee)));
-    });
+    }, () => {});
     return () => { unsubOrders(); unsubEmp(); };
   }, []);
 
