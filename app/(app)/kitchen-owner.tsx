@@ -80,15 +80,25 @@ function KitchenOwnerDashboardContent({ profile }: { profile: ReturnType<typeof 
   }
 
   async function addMenuItem() {
-    if (!restaurantId || !newItem.name.trim() || !newItem.price) return;
+    if (!restaurantId) return;
+    const trimmedName = newItem.name.trim();
+    const parsedPrice = Number(newItem.price);
+    if (!trimmedName) {
+      Alert.alert("Validation", "Item name is required.");
+      return;
+    }
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0 || parsedPrice > 10_000_000) {
+      Alert.alert("Validation", "Enter a valid positive price.");
+      return;
+    }
     setAddingItem(true);
     try {
       await addDoc(collection(db, "external_menu_items"), {
         restaurantId,
-        name: newItem.name.trim(),
-        description: newItem.description.trim(),
-        price: Number(newItem.price),
-        category: newItem.category.trim() || "Main",
+        name: trimmedName.slice(0, 100),
+        description: newItem.description.trim().slice(0, 500),
+        price: Math.round(parsedPrice),
+        category: (newItem.category.trim() || "Main").slice(0, 50),
         imageUrl: "",
         available: true
       });

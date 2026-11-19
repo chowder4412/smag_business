@@ -1,7 +1,14 @@
 import { create } from "zustand";
 import { collection, onSnapshot, query, where, type Unsubscribe } from "firebase/firestore";
-import { db } from "./firebase";
+import { httpsCallable } from "firebase/functions";
+import { db, functions } from "./firebase";
 import type { BusinessProfile } from "./useBusinessProfile";
+
+type FirestoreTimestamp = {
+  seconds?: number;
+  nanoseconds?: number;
+  toMillis?: () => number;
+};
 
 type Order = {
   id: string;
@@ -11,9 +18,27 @@ type Order = {
   status: string;
   items: { name: string; quantity: number }[];
   userId: string;
-  assignedDriverUid?: string;
+  assignedDriverUid?: string | null;
   restaurantId?: string;
+  createdAt?: FirestoreTimestamp | string;
+  createdAtIso?: string;
 };
+
+function getOrderCreatedAtMs(order: Order): number {
+  if (order.createdAt && typeof order.createdAt === "object") {
+    if (typeof order.createdAt.toMillis === "function") return order.createdAt.toMillis();
+    if (typeof order.createdAt.seconds === "number") return order.createdAt.seconds * 1000;
+  }
+  if (typeof order.createdAt === "string") {
+    const parsed = Date.parse(order.createdAt);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  if (order.createdAtIso) {
+    const parsed = Date.parse(order.createdAtIso);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return 0;
+}
 
 type PendingUpdate = {
   orderId: string;
@@ -41,6 +66,7 @@ type BusinessStore = {
 
   startOrderSubscriptions: (uid: string, restaurantId?: string) => void;
   stopOrderSubscriptions: () => void;
+  clearSessionState: () => void;
 };
 
 export const useBusinessStore = create<BusinessStore>((set, get) => ({
@@ -62,22 +88,37 @@ export const useBusinessStore = create<BusinessStore>((set, get) => ({
     pendingUpdates: s.pendingUpdates.filter(p => p.orderId !== orderId)
   })),
   flushPendingUpdates: async () => {
+    const PERMANENT_ERROR_CODES = new Set([
+      "functions/permission-denied",
+      "functions/not-found",
+      "functions/invalid-argument",
+      "functions/failed-precondition",
+      "functions/unauthenticated",
+      "permission-denied",
+      "not-found",
+      "invalid-argument",
+      "failed-precondition",
+      "unauthenticated"
+    ]);
     const { pendingUpdates, removePendingUpdate } = get();
     if (pendingUpdates.length === 0) return;
-    const { httpsCallable } = await import("firebase/functions");
-    const { functions } = await import("./firebase");
     for (const update of pendingUpdates) {
       try {
         const fn = httpsCallable(functions, "updateOrderStatus");
         await fn({ orderId: update.orderId, status: update.status, driverName: update.driverName });
         removePendingUpdate(update.orderId);
-      } catch {
-        // Will retry on next flush
-        set(s => ({
-          pendingUpdates: s.pendingUpdates.map(p =>
-            p.orderId === update.orderId ? { ...p, retries: p.retries + 1 } : p
-          ).filter(p => p.retries < 5) // drop after 5 attempts
-        }));
+      } catch (err: unknown) {
+        const code = String((err as { code?: string })?.code ?? "");
+        if (PERMANENT_ERROR_CODES.has(code)) {
+          removePendingUpdate(update.orderId);
+        } else {
+          // Will retry on next flush up to 5 attempts
+          set(s => ({
+            pendingUpdates: s.pendingUpdates.map(p =>
+              p.orderId === update.orderId ? { ...p, retries: p.retries + 1 } : p
+            ).filter(p => p.retries < 5)
+          }));
+        }
       }
     }
   },
@@ -93,18 +134,26 @@ export const useBusinessStore = create<BusinessStore>((set, get) => ({
       : query(collection(db, "orders"), where("assignedDriverUid", "==", uid), where("status", "in", ["confirmed", "preparing", "on_delivery"]));
 
     const unsubAssigned = onSnapshot(assignedQ, (snap) => {
-      set({ assignedOrders: snap.docs.map((d) => ({ id: d.id, ...d.data() } as Order)), ordersLoading: false });
+      const assignedOrders = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as Order))
+        .sort((a, b) => getOrderCreatedAtMs(a) - getOrderCreatedAtMs(b));
+      set({ assignedOrders, ordersLoading: false });
     }, () => set({ ordersLoading: false }));
 
+    // Query all on_delivery orders and filter unassigned client-side so orders with
+    // "", null, or omitted assignedDriverUid are never dropped by Firestore equality rules.
     const availQ = query(
       collection(db, "orders"),
-      where("status", "==", "on_delivery"),
-      where("assignedDriverUid", "==", "")
+      where("status", "==", "on_delivery")
     );
 
     const unsubAvailable = onSnapshot(availQ, (snap) => {
-      set({ availableOrders: snap.docs.map((d) => ({ id: d.id, ...d.data() } as Order)) });
-    }, () => {});
+      const availableOrders = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() } as Order))
+        .filter((o) => !o.assignedDriverUid)
+        .sort((a, b) => getOrderCreatedAtMs(a) - getOrderCreatedAtMs(b));
+      set({ availableOrders });
+    }, () => { });
 
     set({ _unsubAssigned: unsubAssigned, _unsubAvailable: unsubAvailable });
   },
@@ -113,6 +162,17 @@ export const useBusinessStore = create<BusinessStore>((set, get) => ({
     const { _unsubAssigned, _unsubAvailable } = get();
     _unsubAssigned?.();
     _unsubAvailable?.();
-    set({ _unsubAssigned: null, _unsubAvailable: null, assignedOrders: [], availableOrders: [], ordersLoading: true });
+    set({
+      _unsubAssigned: null,
+      _unsubAvailable: null,
+      assignedOrders: [],
+      availableOrders: [],
+      ordersLoading: true
+    });
+  },
+
+  clearSessionState: () => {
+    get().stopOrderSubscriptions();
+    set({ profile: null, pendingUpdates: [] });
   }
 }));

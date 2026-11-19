@@ -11,6 +11,12 @@ import { OrderCardSkeleton } from "@/components/SkeletonLoader";
 import { haptics } from "@/lib/haptics";
 import { BusinessAccessGuard } from "@/components/BusinessAccessGuard";
 
+type FirestoreTimestamp = {
+  seconds?: number;
+  nanoseconds?: number;
+  toMillis?: () => number;
+};
+
 type Order = {
   id: string;
   restaurantName: string;
@@ -18,8 +24,25 @@ type Order = {
   total: number;
   status: string;
   items: { name: string; quantity: number; price: number }[];
+  createdAt?: FirestoreTimestamp | string;
   createdAtIso?: string;
 };
+
+function getOrderCreatedAtMs(order: Order): number {
+  if (order.createdAt && typeof order.createdAt === "object") {
+    if (typeof order.createdAt.toMillis === "function") return order.createdAt.toMillis();
+    if (typeof order.createdAt.seconds === "number") return order.createdAt.seconds * 1000;
+  }
+  if (typeof order.createdAt === "string") {
+    const parsed = Date.parse(order.createdAt);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  if (order.createdAtIso) {
+    const parsed = Date.parse(order.createdAtIso);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return 0;
+}
 
 export default function KitchenStaffDashboard() {
   const { profile } = useBusinessProfile();
@@ -46,8 +69,9 @@ function KitchenStaffDashboardContent({ profile }: { profile: ReturnType<typeof 
   useEffect(() => {
     // Filter to Smag Kitchen orders only — kitchen staff don't see external restaurant orders
     // Internal restaurant IDs are set at order creation time in the customer app
-    const internalIds = (process.env.EXPO_PUBLIC_SMAG_RESTAURANT_IDS ?? "lartiste,luigi,ocean_garden")
+    const configuredIds = (process.env.EXPO_PUBLIC_SMAG_RESTAURANT_IDS ?? "smag_kitchen,lartiste,luigi,ocean_garden")
       .split(",").map(s => s.trim()).filter(Boolean);
+    const internalIds = Array.from(new Set(["smag_kitchen", ...configuredIds]));
     const q = query(
       collection(db, "orders"),
       where("restaurantId", "in", internalIds),
@@ -56,7 +80,7 @@ function KitchenStaffDashboardContent({ profile }: { profile: ReturnType<typeof 
     const unsub = onSnapshot(q, (snap) => {
       const sorted = snap.docs
         .map((d) => ({ id: d.id, ...d.data() } as Order))
-        .sort((a, b) => (a.createdAtIso ?? "").localeCompare(b.createdAtIso ?? ""));
+        .sort((a, b) => getOrderCreatedAtMs(a) - getOrderCreatedAtMs(b));
       setOrders(sorted);
       setLoading(false);
     }, () => setLoading(false));

@@ -81,27 +81,43 @@ export function useBusinessProfile(): { profile: BusinessProfile | null; loading
         const kitchenOwnerRef = doc(db, "kitchen_owners", user.uid);
         const kitchenOwnerSnap = await getDoc(kitchenOwnerRef);
         if (kitchenOwnerSnap.exists() && active) {
-          const data = kitchenOwnerSnap.data();
-          setProfile({
-            uid: user.uid,
-            name: String(data.name ?? user.email ?? ""),
-            email: String(data.email ?? user.email ?? ""),
-            role: "kitchen_owner",
-            permissions: ["business_access", "business_orders", "business_menu"],
-            restaurantId: String(data.restaurantId ?? "") || undefined,
-            restaurantName: String(data.restaurantName ?? "") || undefined
-          });
-          setLoading(false);
+          const applyKitchenOwnerAccess = (data: Record<string, unknown>) => {
+            if (!active) return;
+            const status = String(data.status ?? "active").toLowerCase();
+            if (status !== "active" && status !== "approved") {
+              setProfile(null);
+              setError("Your kitchen owner access has been suspended. Contact your admin.");
+              setLoading(false);
+              return;
+            }
+            setError(null);
+            setProfile({
+              uid: user.uid,
+              name: String(data.name ?? user.email ?? ""),
+              email: String(data.email ?? user.email ?? ""),
+              role: "kitchen_owner",
+              permissions: ["business_access", "business_orders", "business_menu"],
+              restaurantId: String(data.restaurantId ?? "") || undefined,
+              restaurantName: String(data.restaurantName ?? "") || undefined
+            });
+            setLoading(false);
+          };
+
+          applyKitchenOwnerAccess(kitchenOwnerSnap.data());
           unsubs.push(onSnapshot(kitchenOwnerRef, (snap) => {
-            if (!snap.exists() || !active) return;
-            const next = snap.data();
-            setProfile((prev) => prev ? {
-              ...prev,
-              name: String(next.name ?? prev.name),
-              restaurantId: String(next.restaurantId ?? prev.restaurantId ?? "") || undefined,
-              restaurantName: String(next.restaurantName ?? prev.restaurantName ?? "") || undefined
-            } : prev);
-          }, () => {}));
+            if (!active) return;
+            if (!snap.exists()) {
+              setProfile(null);
+              setError("Your kitchen owner profile could not be found. Contact your admin.");
+              setLoading(false);
+              return;
+            }
+            applyKitchenOwnerAccess(snap.data());
+          }, (err) => {
+            if (!active) return;
+            setError((err as Error).message ?? "Failed to load your kitchen owner profile.");
+            setLoading(false);
+          }));
           return;
         }
 

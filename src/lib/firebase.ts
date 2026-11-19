@@ -1,8 +1,12 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
+import * as FirebaseAuth from "firebase/auth";
+import { getAuth, initializeAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, type Auth, type Persistence, type User } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import Constants from "expo-constants";
+import { Platform } from "react-native";
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY!,
@@ -15,21 +19,39 @@ const firebaseConfig = {
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-// App Check — Play Integrity (Android) and DeviceCheck (iOS) are handled
-// natively by the Firebase SDK in production EAS builds. No site key needed.
-// In local dev, set EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN to bypass enforcement.
-if (process.env.EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN) {
-  // @ts-expect-error — global debug token for App Check emulation
-  globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = process.env.EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN;
+// Web-only App Check via reCAPTCHA Enterprise when explicitly configured.
+// Note: Native mobile App Check requires Play Integrity / App Attest via native SDK;
+// never initialize web ReCaptchaEnterpriseProvider on React Native or pass a debug token as a site key.
+if (Platform.OS === "web" && process.env.EXPO_PUBLIC_RECAPTCHA_ENTERPRISE_KEY) {
   try {
     initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(process.env.EXPO_PUBLIC_APPCHECK_DEBUG_TOKEN),
+      provider: new ReCaptchaEnterpriseProvider(process.env.EXPO_PUBLIC_RECAPTCHA_ENTERPRISE_KEY),
       isTokenAutoRefreshEnabled: true
     });
   } catch { /* already initialized on hot reload */ }
 }
 
-export const auth = getAuth(app);
+function createAuth(): Auth {
+  if (Platform.OS !== "web") {
+    const getRNPersistence = (
+      FirebaseAuth as unknown as {
+        getReactNativePersistence?: (storage: typeof AsyncStorage) => Persistence;
+      }
+    ).getReactNativePersistence;
+    if (typeof getRNPersistence === "function") {
+      try {
+        return initializeAuth(app, {
+          persistence: getRNPersistence(AsyncStorage)
+        });
+      } catch {
+        // Already initialized on hot reload — fall through to getAuth(app)
+      }
+    }
+  }
+  return getAuth(app);
+}
+
+export const auth = createAuth();
 export const db = getFirestore(app);
 export const functions = getFunctions(app, "us-central1");
 
@@ -53,8 +75,9 @@ export function getCurrentUser() {
 export async function checkAppVersion(): Promise<void> {
   if (!functions) return;
   try {
+    const currentVersion = Constants.expoConfig?.version ?? "1.0.0";
     const fn = httpsCallable<{ version: string }, { supported: boolean; minVersion: string }>(functions, "checkAppVersion");
-    const { data } = await fn({ version: "1.0.0" });
+    const { data } = await fn({ version: currentVersion });
     if (!data.supported) {
       throw new Error(`This version of Smag Business is no longer supported. Please update to version ${data.minVersion} or later.`);
     }

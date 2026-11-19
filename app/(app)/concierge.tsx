@@ -61,13 +61,19 @@ function ConciergeDashboardContent({ profile }: { profile: ReturnType<typeof use
   async function sendReply() {
     if (!activeSession || !reply.trim()) return;
     setSending(true);
+    const trimmed = reply.trim();
     try {
       await addDoc(collection(db, "vip_chat_sessions", activeSession, "messages"), {
         from: "agent",
-        text: reply.trim(),
+        text: trimmed,
         agentName: profile?.name ?? "Support",
         createdAt: serverTimestamp()
       });
+      await updateDoc(doc(db, "vip_chat_sessions", activeSession), {
+        lastMessage: trimmed,
+        updatedAt: serverTimestamp(),
+        unread: 0
+      }).catch(() => {});
       setReply("");
     } catch (err: unknown) {
       Alert.alert("Error", (err as Error).message ?? "Failed to send message.");

@@ -1,5 +1,5 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -47,6 +47,8 @@ export default function DriverDashboard() {
 
 function DriverDashboardContent({ profile }: { profile: ReturnType<typeof useBusinessProfile>["profile"] }) {
   const router = useRouter() as { replace: (href: string) => void; push: (href: string) => void };
+  const pathname = usePathname();
+  const isMapOpen = pathname.includes("driver-map");
   const { assignedOrders: orders, availableOrders, ordersLoading: loading, startOrderSubscriptions, addPendingUpdate, flushPendingUpdates, pendingUpdates } = useBusinessStore();
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
@@ -75,24 +77,51 @@ function DriverDashboardContent({ profile }: { profile: ReturnType<typeof useBus
     return () => sub.remove();
   }, [flushPendingUpdates]);
 
-  // Start broadcasting GPS when on_delivery
+  // Stop GPS automatically if tracked order is no longer assigned & on_delivery
   useEffect(() => {
-    if (!trackingOrderId) {
-      if (locationIntervalRef.current) clearInterval(locationIntervalRef.current);
+    if (!trackingOrderId) return;
+    const stillActive = orders.some((o) => o.id === trackingOrderId && o.status === "on_delivery");
+    if (!loading && !stillActive) {
+      setTrackingOrderId(null);
+    }
+  }, [orders, loading, trackingOrderId]);
+
+  // Start broadcasting GPS when on_delivery (paused while driver-map owns 5s streaming)
+  useEffect(() => {
+    if (!trackingOrderId || isMapOpen) {
+      if (locationIntervalRef.current) {
+        clearInterval(locationIntervalRef.current);
+        locationIntervalRef.current = null;
+      }
       return;
     }
 
-    void Location.requestForegroundPermissionsAsync().then(({ status }) => {
-      if (status !== "granted") return;
-      locationIntervalRef.current = setInterval(async () => {
-        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-        const fn = httpsCallable(functions, "updateDriverLocation");
-        void fn({ orderId: trackingOrderId, latitude: loc.coords.latitude, longitude: loc.coords.longitude });
-      }, 10000); // every 10 seconds
-    });
+    let active = true;
+    void Location.requestForegroundPermissionsAsync()
+      .then(({ status }) => {
+        if (!active || status !== "granted") return;
+        locationIntervalRef.current = setInterval(async () => {
+          if (!active) return;
+          try {
+            const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+            if (!active) return;
+            const fn = httpsCallable(functions, "updateDriverLocation");
+            await fn({ orderId: trackingOrderId, latitude: loc.coords.latitude, longitude: loc.coords.longitude });
+          } catch {
+            // Non-fatal — retry on next interval
+          }
+        }, 10000); // every 10 seconds
+      })
+      .catch(() => {});
 
-    return () => { if (locationIntervalRef.current) clearInterval(locationIntervalRef.current); };
-  }, [trackingOrderId]);
+    return () => {
+      active = false;
+      if (locationIntervalRef.current) {
+        clearInterval(locationIntervalRef.current);
+        locationIntervalRef.current = null;
+      }
+    };
+  }, [trackingOrderId, isMapOpen]);
 
   async function selfAssign(orderId: string) {
     if (!user) return;

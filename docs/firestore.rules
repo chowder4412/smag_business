@@ -1,6 +1,9 @@
-// Firestore Security Rules for Smag Business
-// Version: 1.0.0
-// These rules enforce role-based access control (RBAC) and data protection
+// Firestore Security Rules Reference for Smag Business
+// WARNING: The single authoritative Firestore rules file is deployed from the
+// backend repository (smag/firestore.rules). Never deploy this reference file
+// independently. All server-side writes use the Firebase Admin SDK, which
+// bypasses Security Rules; therefore client writes to server-managed
+// collections MUST be denied with `allow write: if false;` (never permit unauthenticated writes).
 
 rules_version = '2';
 service cloud.firestore {
@@ -83,7 +86,7 @@ service cloud.firestore {
         (isDriver(request.auth.uid) || 
          isManager(request.auth.uid) || 
          isAdmin(request.auth.uid) ||
-         resource.data.assignedDriverId == request.auth.uid);
+         resource.data.assignedDriverUid == request.auth.uid);
       
       // Kitchen staff can read orders for their kitchen
       allow read: if isAuthenticated() && 
@@ -91,21 +94,8 @@ service cloud.firestore {
          isManager(request.auth.uid) ||
          isAdmin(request.auth.uid));
       
-      // Only managers and admins can create orders
-      allow create: if isAuthenticated() && 
-        (isManager(request.auth.uid) || isAdmin(request.auth.uid)) &&
-        request.resource.data.createdAt == request.time &&
-        request.resource.data.status == 'pending';
-      
-      // Drivers can update order status (confirmed → preparing → on_delivery → delivered)
-      allow update: if isAuthenticated() && 
-        request.auth.uid == resource.data.assignedDriverId &&
-        resource.data.status in ['confirmed', 'preparing', 'on_delivery'] &&
-        request.resource.data.status in ['preparing', 'on_delivery', 'delivered'];
-      
-      // Managers and admins can update any order
-      allow update: if isAuthenticated() && 
-        (isManager(request.auth.uid) || isAdmin(request.auth.uid));
+      // Orders are created and mutated exclusively via verified Cloud Functions (Admin SDK)
+      allow create, update: if false;
       
       // Admins only can delete
       allow delete: if isAuthenticated() && isAdmin(request.auth.uid);
@@ -225,12 +215,12 @@ service cloud.firestore {
       // Users can read their notifications
       allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
       
-      // System can write (via Cloud Functions)
-      allow write: if request.auth == null || isAdmin(request.auth.uid);
+      // Created exclusively by backend Cloud Functions (Admin SDK bypasses rules)
+      allow create, delete: if false;
       
-      // Users can mark as read
+      // Users can only mark their own notifications as read
       allow update: if isAuthenticated() && resource.data.userId == request.auth.uid &&
-        !('content' in request.resource.data.diff(resource.data).affectedKeys());
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
     }
 
     // ===== TRANSACTIONS COLLECTION =====
@@ -242,8 +232,8 @@ service cloud.firestore {
          isAdmin(request.auth.uid) ||
          isManager(request.auth.uid));
       
-      // Only system (Cloud Functions) can create
-      allow create: if request.auth == null;
+      // Created exclusively by backend Cloud Functions (Admin SDK bypasses rules)
+      allow create, update: if false;
       
       // Cannot modify after creation
       allow delete: if isAuthenticated() && isAdmin(request.auth.uid);
@@ -272,8 +262,8 @@ service cloud.firestore {
       // Only admins can read audit logs
       allow read: if isAuthenticated() && isAdmin(request.auth.uid);
       
-      // Only system can write
-      allow write: if request.auth == null;
+      // Created exclusively by backend Cloud Functions (Admin SDK bypasses rules)
+      allow write: if false;
     }
 
     // ===== DEFAULT DENY =====

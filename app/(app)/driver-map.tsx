@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "@/components/MapViewShim";
 import { httpsCallable } from "firebase/functions";
 import { doc, onSnapshot } from "firebase/firestore";
-import { db, functions } from "@/lib/firebase";
+import { db, functions, getCurrentUser } from "@/lib/firebase";
 import { BusinessAccessGuard } from "@/components/BusinessAccessGuard";
 
 type Order = {
@@ -18,6 +18,7 @@ type Order = {
   restaurantLng?: number;
   deliveryLat?: number;
   deliveryLng?: number;
+  assignedDriverUid?: string | null;
   status: string;
 };
 
@@ -51,27 +52,47 @@ function DriverMapContent() {
     }, () => setLoading(false));
   }, [orderId]);
 
-  // Watch driver's own GPS and broadcast to Firestore
+  // Watch driver's own GPS and broadcast ONLY while assigned and actively on_delivery
+  const currentUid = getCurrentUser()?.uid;
+  const canBroadcastGps = Boolean(
+    orderId &&
+    currentUid &&
+    order?.status === "on_delivery" &&
+    order?.assignedDriverUid === currentUid
+  );
+
   useEffect(() => {
-    if (!orderId) return;
+    if (!orderId || !canBroadcastGps) return;
+    let active = true;
     let watchSub: Location.LocationSubscription | null = null;
 
-    void Location.requestForegroundPermissionsAsync().then(({ status }) => {
-      if (status !== "granted") return;
-      void Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 10 },
-        (loc) => {
-          const coord = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
-          setDriverCoord(coord);
-          // Broadcast to Firestore
-          const fn = httpsCallable(functions, "updateDriverLocation");
-          void fn({ orderId, latitude: coord.latitude, longitude: coord.longitude });
-        }
-      ).then((sub) => { watchSub = sub; });
-    });
+    void Location.requestForegroundPermissionsAsync()
+      .then(({ status }) => {
+        if (!active || status !== "granted") return;
+        return Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 10 },
+          (loc) => {
+            if (!active) return;
+            const coord = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
+            setDriverCoord(coord);
+            const fn = httpsCallable(functions, "updateDriverLocation");
+            void fn({ orderId, latitude: coord.latitude, longitude: coord.longitude }).catch(() => {});
+          }
+        ).then((sub) => {
+          if (!active) {
+            sub.remove();
+          } else {
+            watchSub = sub;
+          }
+        });
+      })
+      .catch(() => {});
 
-    return () => { watchSub?.remove(); };
-  }, [orderId]);
+    return () => {
+      active = false;
+      watchSub?.remove();
+    };
+  }, [orderId, canBroadcastGps]);
 
   const restaurantCoord = order?.restaurantLat && order?.restaurantLng
     ? { latitude: order.restaurantLat, longitude: order.restaurantLng }

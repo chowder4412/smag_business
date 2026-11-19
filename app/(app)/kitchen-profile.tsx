@@ -91,21 +91,55 @@ function KitchenProfileContent({ profile }: { profile: ReturnType<typeof useBusi
       Alert.alert("Validation", "Restaurant name and cuisine are required.");
       return;
     }
+
+    const deliveryFee = form.deliveryFee.trim() === "" ? 0 : Number(form.deliveryFee);
+    const minimumOrder = form.minimumOrder.trim() === "" ? 0 : Number(form.minimumOrder);
+    if (!Number.isFinite(deliveryFee) || deliveryFee < 0 || deliveryFee > 1_000_000) {
+      Alert.alert("Validation", "Delivery fee must be 0 or greater.");
+      return;
+    }
+    if (!Number.isFinite(minimumOrder) || minimumOrder < 0 || minimumOrder > 1_000_000) {
+      Alert.alert("Validation", "Minimum order must be 0 or greater.");
+      return;
+    }
+
+    const trimmedImageUrl = form.imageUrl.trim();
+    if (trimmedImageUrl && !/^https:\/\/.+/i.test(trimmedImageUrl)) {
+      Alert.alert("Validation", "Image URL must start with https://");
+      return;
+    }
+
+    const latRaw = form.latitude.trim();
+    const lngRaw = form.longitude.trim();
+    let latitude = 0;
+    let longitude = 0;
+    if (latRaw || lngRaw) {
+      latitude = Number(latRaw);
+      longitude = Number(lngRaw);
+      if (
+        !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+        !Number.isFinite(longitude) || longitude < -180 || longitude > 180
+      ) {
+        Alert.alert("Validation", "Enter valid latitude (-90 to 90) and longitude (-180 to 180).");
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       await updateDoc(doc(db, "external_restaurants", restaurantId), {
-        name: form.name.trim(),
-        cuisine: form.cuisine.trim(),
-        address: form.address.trim(),
-        deliveryMinutes: form.deliveryMinutes.trim(),
-        deliveryFee: Number(form.deliveryFee) || 0,
-        minimumOrder: Number(form.minimumOrder) || 0,
-        openingHours: form.openingHours.trim(),
-        description: form.description.trim(),
-        imageUrl: form.imageUrl.trim(),
+        name: form.name.trim().slice(0, 100),
+        cuisine: form.cuisine.trim().slice(0, 80),
+        address: form.address.trim().slice(0, 200),
+        deliveryMinutes: form.deliveryMinutes.trim().slice(0, 30),
+        deliveryFee: Math.round(deliveryFee),
+        minimumOrder: Math.round(minimumOrder),
+        openingHours: form.openingHours.trim().slice(0, 100),
+        description: form.description.trim().slice(0, 500),
+        imageUrl: trimmedImageUrl.slice(0, 500),
         isOpen: form.isOpen,
-        latitude: Number(form.latitude) || 0,
-        longitude: Number(form.longitude) || 0
+        latitude,
+        longitude
       });
       Alert.alert("Saved", "Your restaurant profile has been updated.");
       router.back();

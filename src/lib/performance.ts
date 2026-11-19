@@ -1,25 +1,6 @@
 // Performance Optimization Utilities for Smag Business
 // Usage: Import and wrap expensive operations
-
-/**
- * Memoization hook for expensive computations
- */
-export function useMemo<T>(factory: () => T, deps: unknown[]): T {
-  const cachedValue = { value: factory(), deps };
-  
-  return cachedValue.value;
-}
-
-/**
- * Callback memoization - prevents unnecessary re-renders
- */
-export function useCallback<T extends (...args: any[]) => any>(
-  callback: T,
-  deps: unknown[]
-): T {
-  const cachedCallback = { callback, deps };
-  return cachedCallback.callback as T;
-}
+export { useMemo, useCallback } from "react";
 
 /**
  * Debounce function for expensive operations (e.g., search, location updates)
@@ -105,11 +86,11 @@ export class RequestBatcher {
 export class ConnectionPool {
   private activeConnections = 0;
   private maxConnections = 5;
-  private queue: Array<() => Promise<any>> = [];
+  private waiters: Array<() => void> = [];
 
   async execute<T>(operation: () => Promise<T>): Promise<T> {
-    while (this.activeConnections >= this.maxConnections) {
-      await new Promise(resolve => setTimeout(resolve, 100));
+    if (this.activeConnections >= this.maxConnections) {
+      await new Promise<void>((resolve) => this.waiters.push(resolve));
     }
 
     this.activeConnections++;
@@ -117,16 +98,8 @@ export class ConnectionPool {
       return await operation();
     } finally {
       this.activeConnections--;
-      this.processQueue();
-    }
-  }
-
-  private processQueue() {
-    if (this.queue.length > 0 && this.activeConnections < this.maxConnections) {
-      const operation = this.queue.shift();
-      if (operation) {
-        operation();
-      }
+      const next = this.waiters.shift();
+      if (next) next();
     }
   }
 }

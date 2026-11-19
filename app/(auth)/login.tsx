@@ -56,6 +56,31 @@ function TabBtn({ label, active, onPress }: { label: string; active: boolean; on
   );
 }
 
+const MAX_LOGIN_ATTEMPTS = 5;
+const BASE_LOCKOUT_MS = 30_000;
+const MAX_LOCKOUT_MS = 300_000;
+const APPLICATION_COOLDOWN_MS = 60_000;
+
+let failedLoginCount = 0;
+let loginLockedUntil = 0;
+let lastDriverSubmitAt = 0;
+let lastKitchenSubmitAt = 0;
+
+function mapSafeAuthError(err: unknown): string {
+  const code = String((err as { code?: string })?.code ?? "");
+  if (code === "auth/too-many-requests") {
+    return "Too many sign-in attempts. Please wait a few minutes and try again.";
+  }
+  if (code === "auth/network-request-failed") {
+    return "Network error. Check your internet connection and try again.";
+  }
+  if (code === "auth/user-disabled") {
+    return "This account has been disabled. Contact your administrator.";
+  }
+  // Uniform response prevents staff email enumeration
+  return "Invalid email or password.";
+}
+
 function SignInForm({ router }: { router: { replace: (href: string) => void } }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -63,14 +88,28 @@ function SignInForm({ router }: { router: { replace: (href: string) => void } })
   const [loading, setLoading] = useState(false);
 
   async function handleLogin() {
+    const now = Date.now();
+    if (now < loginLockedUntil) {
+      const secs = Math.ceil((loginLockedUntil - now) / 1000);
+      setError(`Too many failed attempts. Please wait ${secs}s before trying again.`);
+      return;
+    }
     if (!email.trim() || !password.trim()) { setError("Email and password are required."); return; }
     setError(null);
     setLoading(true);
     try {
       await businessSignIn(email.trim(), password);
+      failedLoginCount = 0;
+      loginLockedUntil = 0;
       router.replace("/(app)/home");
     } catch (err: unknown) {
-      setError((err as Error).message ?? "Sign in failed.");
+      failedLoginCount += 1;
+      if (failedLoginCount >= MAX_LOGIN_ATTEMPTS) {
+        const exponent = failedLoginCount - MAX_LOGIN_ATTEMPTS;
+        const lockoutMs = Math.min(BASE_LOCKOUT_MS * Math.pow(2, exponent), MAX_LOCKOUT_MS);
+        loginLockedUntil = Date.now() + lockoutMs;
+      }
+      setError(mapSafeAuthError(err));
     } finally {
       setLoading(false);
     }
@@ -87,7 +126,8 @@ function SignInForm({ router }: { router: { replace: (href: string) => void } })
         onChange={(t) => { setEmail(t); setError(null); }} 
         keyboard="email-address" 
         placeholder="you@smag.com" 
-        icon="mail-outline" 
+        icon="mail-outline"
+        maxLength={120}
       />
       
       <Field 
@@ -96,7 +136,8 @@ function SignInForm({ router }: { router: { replace: (href: string) => void } })
         onChange={(t) => { setPassword(t); setError(null); }} 
         secure 
         placeholder="••••••••" 
-        icon="lock-outline" 
+        icon="lock-outline"
+        maxLength={128}
       />
       
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -119,28 +160,36 @@ function DriverRegisterForm({ onSuccess }: { onSuccess: () => void }) {
   const set = (key: keyof typeof form) => (val: string) => setForm(p => ({ ...p, [key]: val }));
 
   async function submit() {
+    const now = Date.now();
+    if (now - lastDriverSubmitAt < APPLICATION_COOLDOWN_MS) {
+      const secs = Math.ceil((APPLICATION_COOLDOWN_MS - (now - lastDriverSubmitAt)) / 1000);
+      setError(`Please wait ${secs}s before submitting another application.`);
+      return;
+    }
     const { name, email, phone, vehicleType, vehiclePlate, licenseNumber } = form;
     if (!name.trim() || !email.trim() || !phone.trim() || !vehicleType.trim() || !vehiclePlate.trim()) {
       setError("All fields except license number are required.");
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError("Enter a valid email address."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError("Enter a valid email address."); return; }
+    if (!/^[+\d][\d\s()-]{6,20}$/.test(phone.trim())) { setError("Enter a valid phone number."); return; }
     setError(null);
     setLoading(true);
     try {
       await addDoc(collection(db, "driver_applications"), {
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        phone: phone.trim(),
-        vehicleType: vehicleType.trim(),
-        vehiclePlate: vehiclePlate.trim().toUpperCase(),
-        licenseNumber: licenseNumber.trim(),
+        name: name.trim().slice(0, 80),
+        email: email.trim().toLowerCase().slice(0, 120),
+        phone: phone.trim().slice(0, 25),
+        vehicleType: vehicleType.trim().slice(0, 40),
+        vehiclePlate: vehiclePlate.trim().toUpperCase().slice(0, 20),
+        licenseNumber: licenseNumber.trim().slice(0, 40),
         status: "pending",
         appliedAtIso: new Date().toISOString()
       });
+      lastDriverSubmitAt = Date.now();
       setSuccessModal(true);
-    } catch (err: unknown) {
-      setError((err as Error).message ?? "Submission failed.");
+    } catch {
+      setError("Unable to submit application right now. Please try again shortly.");
     } finally {
       setLoading(false);
     }
@@ -151,12 +200,12 @@ function DriverRegisterForm({ onSuccess }: { onSuccess: () => void }) {
       <Text style={styles.formTitle}>Register as Driver</Text>
       <Text style={styles.formSub}>Apply to deliver for Smag. We'll review and send your login credentials.</Text>
       
-      <Field label="Full Name" value={form.name} onChange={set("name")} placeholder="John Doe" icon="person-outline" />
-      <Field label="Email Address" value={form.email} onChange={set("email")} keyboard="email-address" placeholder="john@example.com" icon="mail-outline" />
-      <Field label="Phone Number" value={form.phone} onChange={set("phone")} keyboard="phone-pad" placeholder="+234 801 234 5678" icon="phone-android" />
+      <Field label="Full Name" value={form.name} onChange={set("name")} placeholder="John Doe" icon="person-outline" maxLength={80} />
+      <Field label="Email Address" value={form.email} onChange={set("email")} keyboard="email-address" placeholder="john@example.com" icon="mail-outline" maxLength={120} />
+      <Field label="Phone Number" value={form.phone} onChange={set("phone")} keyboard="phone-pad" placeholder="+234 801 234 5678" icon="phone-android" maxLength={25} />
       <VehicleSelect label="Vehicle Type" value={form.vehicleType} onSelect={set("vehicleType")} placeholder="Select vehicle type..." icon="directions-bike" />
-      <Field label="Vehicle Plate Number" value={form.vehiclePlate} onChange={set("vehiclePlate")} placeholder="ABC-123-XY" caps="characters" icon="local-offer" />
-      <Field label="Driver's License Number (optional)" value={form.licenseNumber} onChange={set("licenseNumber")} placeholder="DL-XXXXXXXX" icon="badge" />
+      <Field label="Vehicle Plate Number" value={form.vehiclePlate} onChange={set("vehiclePlate")} placeholder="ABC-123-XY" caps="characters" icon="local-offer" maxLength={20} />
+      <Field label="Driver's License Number (optional)" value={form.licenseNumber} onChange={set("licenseNumber")} placeholder="DL-XXXXXXXX" icon="badge" maxLength={40} />
       
       {error ? <Text style={styles.error}>{error}</Text> : null}
       
@@ -213,30 +262,38 @@ function KitchenRegisterForm({ onSuccess }: { onSuccess: () => void }) {
   const set = (key: keyof typeof form) => (val: string) => setForm(p => ({ ...p, [key]: val }));
 
   async function submit() {
+    const now = Date.now();
+    if (now - lastKitchenSubmitAt < APPLICATION_COOLDOWN_MS) {
+      const secs = Math.ceil((APPLICATION_COOLDOWN_MS - (now - lastKitchenSubmitAt)) / 1000);
+      setError(`Please wait ${secs}s before submitting another application.`);
+      return;
+    }
     const { businessName, ownerName, email, phone, address, cuisine } = form;
     if (!businessName.trim() || !ownerName.trim() || !email.trim() || !phone.trim() || !address.trim() || !cuisine.trim()) {
       setError("Business name, owner name, email, phone, address, and cuisine are required.");
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError("Enter a valid email address."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setError("Enter a valid email address."); return; }
+    if (!/^[+\d][\d\s()-]{6,20}$/.test(phone.trim())) { setError("Enter a valid phone number."); return; }
     setError(null);
     setLoading(true);
     try {
       await addDoc(collection(db, "kitchen_applications"), {
-        businessName: businessName.trim(),
-        ownerName: ownerName.trim(),
-        email: email.trim().toLowerCase(),
-        phone: phone.trim(),
-        address: address.trim(),
-        cuisine: cuisine.trim(),
-        description: form.description.trim(),
-        openingHours: form.openingHours.trim(),
+        businessName: businessName.trim().slice(0, 100),
+        ownerName: ownerName.trim().slice(0, 80),
+        email: email.trim().toLowerCase().slice(0, 120),
+        phone: phone.trim().slice(0, 25),
+        address: address.trim().slice(0, 200),
+        cuisine: cuisine.trim().slice(0, 80),
+        description: form.description.trim().slice(0, 500),
+        openingHours: form.openingHours.trim().slice(0, 100),
         status: "pending",
         appliedAtIso: new Date().toISOString()
       });
+      lastKitchenSubmitAt = Date.now();
       setSuccessModal(true);
-    } catch (err: unknown) {
-      setError((err as Error).message ?? "Submission failed.");
+    } catch {
+      setError("Unable to submit application right now. Please try again shortly.");
     } finally {
       setLoading(false);
     }
@@ -247,14 +304,14 @@ function KitchenRegisterForm({ onSuccess }: { onSuccess: () => void }) {
       <Text style={styles.formTitle}>Register Your Kitchen</Text>
       <Text style={styles.formSub}>Apply to list your restaurant on Smag. Once approved, you can add your menu and start receiving orders.</Text>
       
-      <Field label="Business / Restaurant Name" value={form.businessName} onChange={set("businessName")} placeholder="The Gourmet Kitchen" icon="storefront" />
-      <Field label="Owner Full Name" value={form.ownerName} onChange={set("ownerName")} placeholder="Jane Smith" icon="person-outline" />
-      <Field label="Business Email" value={form.email} onChange={set("email")} keyboard="email-address" placeholder="hello@yourkitchen.com" icon="mail-outline" />
-      <Field label="Phone Number" value={form.phone} onChange={set("phone")} keyboard="phone-pad" placeholder="+234 801 234 5678" icon="phone-android" />
-      <Field label="Restaurant Address" value={form.address} onChange={set("address")} placeholder="123 Main Street, Lagos" icon="place" />
-      <Field label="Cuisine Type" value={form.cuisine} onChange={set("cuisine")} placeholder="Nigerian / Italian / Fast Food" icon="restaurant" />
-      <Field label="Opening Hours (optional)" value={form.openingHours} onChange={set("openingHours")} placeholder="Mon-Fri 9am-10pm" icon="access-time" />
-      <Field label="Brief Description (optional)" value={form.description} onChange={set("description")} placeholder="What makes your kitchen special?" multiline icon="description" />
+      <Field label="Business / Restaurant Name" value={form.businessName} onChange={set("businessName")} placeholder="The Gourmet Kitchen" icon="storefront" maxLength={100} />
+      <Field label="Owner Full Name" value={form.ownerName} onChange={set("ownerName")} placeholder="Jane Smith" icon="person-outline" maxLength={80} />
+      <Field label="Business Email" value={form.email} onChange={set("email")} keyboard="email-address" placeholder="hello@yourkitchen.com" icon="mail-outline" maxLength={120} />
+      <Field label="Phone Number" value={form.phone} onChange={set("phone")} keyboard="phone-pad" placeholder="+234 801 234 5678" icon="phone-android" maxLength={25} />
+      <Field label="Restaurant Address" value={form.address} onChange={set("address")} placeholder="123 Main Street, Lagos" icon="place" maxLength={200} />
+      <Field label="Cuisine Type" value={form.cuisine} onChange={set("cuisine")} placeholder="Nigerian / Italian / Fast Food" icon="restaurant" maxLength={80} />
+      <Field label="Opening Hours (optional)" value={form.openingHours} onChange={set("openingHours")} placeholder="Mon-Fri 9am-10pm" icon="access-time" maxLength={100} />
+      <Field label="Brief Description (optional)" value={form.description} onChange={set("description")} placeholder="What makes your kitchen special?" multiline icon="description" maxLength={500} />
       
       {error ? <Text style={styles.error}>{error}</Text> : null}
       
@@ -300,7 +357,7 @@ function KitchenRegisterForm({ onSuccess }: { onSuccess: () => void }) {
 }
 
 function Field({
-  label, value, onChange, placeholder, keyboard, secure, caps, multiline, icon
+  label, value, onChange, placeholder, keyboard, secure, caps, multiline, icon, maxLength
 }: {
   label: string;
   value: string;
@@ -311,6 +368,7 @@ function Field({
   caps?: "none" | "characters" | "words";
   multiline?: boolean;
   icon?: string;
+  maxLength?: number;
 }) {
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -347,6 +405,7 @@ function Field({
           secureTextEntry={isSecureField && !showPassword}
           autoCapitalize={caps ?? (secure || keyboard === "email-address" ? "none" : "words")}
           multiline={multiline}
+          maxLength={maxLength}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
         />

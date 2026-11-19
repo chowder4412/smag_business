@@ -11,6 +11,7 @@ import { useBusinessStore } from "@/lib/store";
 import { getDoc, doc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { NetworkBanner } from "@/components/NetworkBanner";
+import { SmagBusinessSplash } from "@/components/SmagBusinessSplash";
 import { initializeSentry, setSentryUser, clearSentryUser, addBreadcrumb } from "@/lib/sentry";
 import { getPrimaryBusinessRoute, resolveBusinessRole } from "@/lib/businessAccess";
 
@@ -22,7 +23,7 @@ export default function RootLayout() {
   const [isOnline, setIsOnline] = useState(true);
   const cachedRouteRef = useRef<string | null>(null);
 
-  const stopOrderSubscriptions = useBusinessStore((s) => s.stopOrderSubscriptions);
+  const clearSessionState = useBusinessStore((s) => s.clearSessionState);
   const flushPendingUpdates = useBusinessStore((s) => s.flushPendingUpdates);
 
   // Initialize Sentry for error tracking
@@ -58,21 +59,21 @@ export default function RootLayout() {
       setIsSignedIn(!!user);
       setAuthReady(true);
       if (user) {
-        setSentryUser(user.uid, user.email || undefined);
+        setSentryUser(user.uid);
         addBreadcrumb('User signed in', 'auth', 'info');
         void registerForPushNotifications();
       } else {
         clearSentryUser();
         addBreadcrumb('User signed out', 'auth', 'info');
         cachedRouteRef.current = null;
-        stopOrderSubscriptions();
+        clearSessionState();
       }
     });
-  }, [stopOrderSubscriptions]);
+  }, [clearSessionState]);
 
   useEffect(() => {
     return addNotificationListener(
-      () => {}, // foreground — handled by setNotificationHandler
+      () => { }, // foreground — handled by setNotificationHandler
       (response) => {
         const data = response.notification.request.content.data as Record<string, string>;
         if (!data?.orderId) return;
@@ -134,14 +135,26 @@ export default function RootLayout() {
   function handleDeepLink(url: string) {
     const parsed = Linking.parse(url);
     if (parsed.path === "setup" || parsed.hostname === "setup") {
-      const oobCode = parsed.queryParams?.oobCode as string | undefined;
-      if (oobCode) router.replace(`/(auth)/setup?oobCode=${encodeURIComponent(oobCode)}` as never);
+      const oobCode = typeof parsed.queryParams?.oobCode === "string" ? parsed.queryParams.oobCode.trim() : "";
+      if (!oobCode) return;
+      const navigateToSetup = () => {
+        router.replace(`/(auth)/setup?oobCode=${encodeURIComponent(oobCode)}` as never);
+      };
+      // Sign out any existing session before processing an account setup invite link
+      if (auth.currentUser) {
+        void auth.signOut().finally(navigateToSetup);
+      } else {
+        navigateToSetup();
+      }
     }
   }
 
   useEffect(() => {
     if (!authReady) return;
-    const inAuth = segments[0] === "(auth)";
+    const segList = segments as string[];
+    const inAuth = segList[0] === "(auth)";
+    const onIndex = !segList[0] || segList[0] === "index";
+    if (onIndex) return;
     if (!isSignedIn && !inAuth) router.replace("/(auth)/login");
     if (isSignedIn && inAuth) router.replace("/(app)/home");
   }, [authReady, isSignedIn, segments, router]);
@@ -149,9 +162,7 @@ export default function RootLayout() {
   if (!authReady) {
     return (
       <SafeAreaProvider>
-        <View style={{ flex: 1, backgroundColor: "#1a0d06", justifyContent: "center", alignItems: "center" }}>
-          <ActivityIndicator color="#ff7941" size="large" />
-        </View>
+        <SmagBusinessSplash disableAutoDismiss={true} />
       </SafeAreaProvider>
     );
   }
