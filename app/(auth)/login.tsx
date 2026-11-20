@@ -1,6 +1,6 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator, Alert, FlatList, Modal, Platform, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View
@@ -10,11 +10,66 @@ import { businessSignIn } from "@/lib/firebase";
 import { addDoc, collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
-type AuthTab = "signin" | "driver" | "kitchen";
+type AuthPersona = "smag_kitchen" | "other_kitchen" | "driver";
+
+const PERSONA_CONFIG: Record<
+  AuthPersona,
+  {
+    label: string;
+    icon: keyof typeof MaterialIcons.glyphMap;
+    badge: string;
+    title: string;
+    subtitle: string;
+    accentColor: string;
+    defaultEmailPlaceholder: string;
+    demoEmail: string;
+    demoPass: string;
+    demoName: string;
+  }
+> = {
+  smag_kitchen: {
+    label: "Smag Kitchen",
+    icon: "restaurant",
+    badge: "Smag Kitchen Official",
+    title: "Smag Kitchen Login",
+    subtitle: "Sign in with your Smag Kitchen culinary management credentials.",
+    accentColor: "#ff7941",
+    defaultEmailPlaceholder: "smagkitchen@smag.com",
+    demoEmail: "smagkitchen@smag.com",
+    demoPass: "Smag12345!",
+    demoName: "Smag Kitchen"
+  },
+  other_kitchen: {
+    label: "Other Kitchen",
+    icon: "storefront",
+    badge: "Partner Restaurant",
+    title: "Other Kitchen Login",
+    subtitle: "Sign in to manage your independent partner restaurant (e.g. Chloe's Kitchen).",
+    accentColor: "#4caf50",
+    defaultEmailPlaceholder: "chloekitchen@smag.com",
+    demoEmail: "chloekitchen@smag.com",
+    demoPass: "Chloe12345!",
+    demoName: "Chloe's Kitchen"
+  },
+  driver: {
+    label: "Driver",
+    icon: "delivery-dining",
+    badge: "Delivery Logistics",
+    title: "Driver Login",
+    subtitle: "Sign in to view pickup dispatches, delivery routes, and drop-offs.",
+    accentColor: "#f8a91f",
+    defaultEmailPlaceholder: "driver@smag.com",
+    demoEmail: "driver@smag.com",
+    demoPass: "Driver12345!",
+    demoName: "Delivery Driver"
+  }
+};
 
 export default function LoginScreen() {
   const router = useRouter() as { replace: (href: string) => void };
-  const [tab, setTab] = useState<AuthTab>("signin");
+  const [persona, setPersona] = useState<AuthPersona>("smag_kitchen");
+  const [showDriverModal, setShowDriverModal] = useState(false);
+  const [showKitchenModal, setShowKitchenModal] = useState(false);
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -26,31 +81,94 @@ export default function LoginScreen() {
               <MaterialIcons name="storefront" size={40} color="#1a0d06" />
             </View>
             <Text style={styles.appName}>Smag Business</Text>
-            <Text style={styles.appSub}>For drivers, kitchens & staff</Text>
+            <Text style={styles.appSub}>For drivers, kitchens & partner restaurants</Text>
           </View>
 
-          {/* Segmented Tab Row */}
+          {/* Role Login Buttons */}
           <View style={styles.tabRow}>
-            <TabBtn label="Sign In" active={tab === "signin"} onPress={() => setTab("signin")} />
-            <TabBtn label="Driver" active={tab === "driver"} onPress={() => setTab("driver")} />
-            <TabBtn label="Kitchen" active={tab === "kitchen"} onPress={() => setTab("kitchen")} />
+            <TabBtn
+              label="Smag Kitchen"
+              icon="restaurant"
+              active={persona === "smag_kitchen"}
+              onPress={() => setPersona("smag_kitchen")}
+            />
+            <TabBtn
+              label="Other Kitchen"
+              icon="storefront"
+              active={persona === "other_kitchen"}
+              onPress={() => setPersona("other_kitchen")}
+            />
+            <TabBtn
+              label="Driver"
+              icon="delivery-dining"
+              active={persona === "driver"}
+              onPress={() => setPersona("driver")}
+            />
           </View>
 
           {/* Core Content Card */}
           <View style={styles.card}>
-            {tab === "signin" && <SignInForm router={router} />}
-            {tab === "driver" && <DriverRegisterForm onSuccess={() => setTab("signin")} />}
-            {tab === "kitchen" && <KitchenRegisterForm onSuccess={() => setTab("signin")} />}
+            <SignInForm
+              router={router}
+              persona={persona}
+              onOpenDriverRegister={() => setShowDriverModal(true)}
+              onOpenKitchenRegister={() => setShowKitchenModal(true)}
+            />
           </View>
         </View>
       </ScrollView>
+
+      {/* Driver Registration Modal */}
+      <Modal visible={showDriverModal} animationType="slide" transparent onRequestClose={() => setShowDriverModal(false)}>
+        <SafeAreaView style={styles.registerModalSafe}>
+          <View style={styles.registerModalBox}>
+            <View style={styles.registerModalHeader}>
+              <Text style={styles.registerModalTitle}>Apply as Driver</Text>
+              <Pressable onPress={() => setShowDriverModal(false)} style={styles.modalCloseBtn}>
+                <MaterialIcons name="close" size={24} color="#ffd4bd" />
+              </Pressable>
+            </View>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <DriverRegisterForm onSuccess={() => setShowDriverModal(false)} />
+            </ScrollView>
+          </View>
+        </SafeAreaView>
+      </Modal>
+
+      {/* Kitchen Partner Registration Modal */}
+      <Modal visible={showKitchenModal} animationType="slide" transparent onRequestClose={() => setShowKitchenModal(false)}>
+        <SafeAreaView style={styles.registerModalSafe}>
+          <View style={styles.registerModalBox}>
+            <View style={styles.registerModalHeader}>
+              <Text style={styles.registerModalTitle}>Register Your Restaurant</Text>
+              <Pressable onPress={() => setShowKitchenModal(false)} style={styles.modalCloseBtn}>
+                <MaterialIcons name="close" size={24} color="#ffd4bd" />
+              </Pressable>
+            </View>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <KitchenRegisterForm onSuccess={() => setShowKitchenModal(false)} />
+            </ScrollView>
+          </View>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
 
-function TabBtn({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+function TabBtn({
+  label,
+  icon,
+  active,
+  onPress
+}: {
+  label: string;
+  icon?: keyof typeof MaterialIcons.glyphMap;
+  active: boolean;
+  onPress: () => void;
+}) {
   return (
     <Pressable style={[styles.tabBtn, active && styles.tabBtnActive]} onPress={onPress}>
+      {icon ? <MaterialIcons name={icon} size={15} color={active ? "#1a0d06" : "#805032"} style={{ marginBottom: 2 }} /> : null}
       <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -81,11 +199,28 @@ function mapSafeAuthError(err: unknown): string {
   return "Invalid email or password.";
 }
 
-function SignInForm({ router }: { router: { replace: (href: string) => void } }) {
+function SignInForm({
+  router,
+  persona,
+  onOpenDriverRegister,
+  onOpenKitchenRegister
+}: {
+  router: { replace: (href: string) => void };
+  persona: AuthPersona;
+  onOpenDriverRegister: () => void;
+  onOpenKitchenRegister: () => void;
+}) {
+  const config = PERSONA_CONFIG[persona];
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setEmail("");
+    setPassword("");
+    setError(null);
+  }, [persona]);
 
   async function handleLogin() {
     const now = Date.now();
@@ -117,15 +252,38 @@ function SignInForm({ router }: { router: { replace: (href: string) => void } })
 
   return (
     <View style={styles.form}>
-      <Text style={styles.formTitle}>Welcome back</Text>
-      <Text style={styles.formSub}>Sign in with the credentials from your invite email.</Text>
-      
+      {/* Persona Header */}
+      <View style={styles.personaBadgeRow}>
+        <View style={[styles.personaBadge, { borderColor: config.accentColor + "66", backgroundColor: config.accentColor + "15" }]}>
+          <MaterialIcons name={config.icon} size={14} color={config.accentColor} />
+          <Text style={[styles.personaBadgeText, { color: config.accentColor }]}>{config.badge}</Text>
+        </View>
+      </View>
+
+      <Text style={styles.formTitle}>{config.title}</Text>
+      <Text style={styles.formSub}>{config.subtitle}</Text>
+
+      {/* Auto-fill demo pill */}
+      <Pressable
+        style={styles.demoFillBtn}
+        onPress={() => {
+          setEmail(config.demoEmail);
+          setPassword(config.demoPass);
+          setError(null);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`Auto-fill ${config.demoName} demo credentials`}
+      >
+        <MaterialIcons name="vpn-key" size={13} color="#ffd4bd" />
+        <Text style={styles.demoFillText}>Auto-fill {config.demoName} demo account</Text>
+      </Pressable>
+
       <Field 
         label="Email" 
         value={email} 
         onChange={(t) => { setEmail(t); setError(null); }} 
         keyboard="email-address" 
-        placeholder="you@smag.com" 
+        placeholder={config.defaultEmailPlaceholder} 
         icon="mail-outline"
         maxLength={120}
       />
@@ -142,9 +300,29 @@ function SignInForm({ router }: { router: { replace: (href: string) => void } })
       
       {error ? <Text style={styles.error}>{error}</Text> : null}
       
-      <Pressable style={[styles.btn, { backgroundColor: "#ff7941" }, loading && { opacity: 0.6 }]} onPress={handleLogin} disabled={loading}>
-        {loading ? <ActivityIndicator color="#1a0d06" /> : <Text style={[styles.btnText, { color: "#1a0d06" }]}>Sign In</Text>}
+      <Pressable
+        style={[styles.btn, { backgroundColor: config.accentColor }, loading && { opacity: 0.6 }]}
+        onPress={handleLogin}
+        disabled={loading}
+      >
+        {loading ? <ActivityIndicator color="#1a0d06" /> : <Text style={[styles.btnText, { color: "#1a0d06" }]}>{`Sign In as ${config.label}`}</Text>}
       </Pressable>
+
+      {persona === "other_kitchen" ? (
+        <View style={styles.promptRow}>
+          <Text style={styles.promptText}>New partner kitchen?</Text>
+          <Pressable onPress={onOpenKitchenRegister}>
+            <Text style={styles.promptLink}>Register your restaurant</Text>
+          </Pressable>
+        </View>
+      ) : persona === "driver" ? (
+        <View style={styles.promptRow}>
+          <Text style={styles.promptText}>New delivery driver?</Text>
+          <Pressable onPress={onOpenDriverRegister}>
+            <Text style={styles.promptLink}>Apply to deliver with Smag</Text>
+          </Pressable>
+        </View>
+      ) : null}
       
       <Text style={styles.hint}>First time? Use the "Set Up My Account" link from your invite email.</Text>
     </View>
@@ -735,5 +913,55 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 22,
     textAlign: "center",
-  }
+  },
+  personaBadgeRow: { marginBottom: 10 },
+  personaBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignSelf: "flex-start",
+  },
+  personaBadgeText: { fontSize: 11, fontWeight: "800", textTransform: "uppercase", letterSpacing: 0.5 },
+  demoFillBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#3a1e0a88",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 16,
+    alignSelf: "flex-start",
+    borderWidth: 1,
+    borderColor: "#4a2810",
+  },
+  demoFillText: { color: "#ffd4bd", fontSize: 12, fontWeight: "700" },
+  promptRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, marginTop: 16 },
+  promptText: { color: "#805032", fontSize: 13 },
+  promptLink: { color: "#ff7941", fontSize: 13, fontWeight: "800" },
+  registerModalSafe: { flex: 1, backgroundColor: "rgba(0,0,0,0.7)", justifyContent: "flex-end" },
+  registerModalBox: {
+    backgroundColor: "#1a0d06",
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    maxHeight: "90%",
+    padding: 20,
+    borderWidth: 1,
+    borderColor: "#3a1e0a",
+  },
+  registerModalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#2a1508",
+    marginBottom: 16,
+  },
+  registerModalTitle: { color: "#ffd4bd", fontSize: 20, fontWeight: "900" },
+  modalCloseBtn: { padding: 6 },
 });
