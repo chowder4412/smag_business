@@ -33,6 +33,7 @@ export function BusinessAccessGuard({ permission, requireRestaurant, children }:
   }
 
   if (error || !allowed) {
+    const isPending = Boolean(error?.toLowerCase().includes("pending"));
     const message = error
       ?? (!hasPermission
         ? "This business workspace is not assigned to your role."
@@ -40,11 +41,22 @@ export function BusinessAccessGuard({ permission, requireRestaurant, children }:
     return (
       <SafeAreaView style={styles.safe}>
         <View style={styles.center}>
-          <MaterialIcons name="lock-outline" size={48} color="#fb5151" />
-          <Text style={styles.title}>Access Denied</Text>
+          <MaterialIcons
+            name={isPending ? "hourglass-top" : "lock-outline"}
+            size={48}
+            color={isPending ? "#f8a91f" : "#fb5151"}
+          />
+          <Text style={[styles.title, isPending && { color: "#ffd4bd" }]}>
+            {isPending ? "Application Pending" : "Access Denied"}
+          </Text>
           <Text style={styles.muted}>{message}</Text>
-          <Pressable style={styles.button} onPress={() => { void businessSignOut().then(() => router.replace("/(auth)/login")); }}>
-            <Text style={styles.buttonText}>Sign Out</Text>
+          <Pressable
+            style={[styles.button, isPending && { backgroundColor: "#2b1b0b" }]}
+            onPress={() => { void businessSignOut().then(() => router.replace("/(auth)/login")); }}
+          >
+            <Text style={[styles.buttonText, isPending && { color: "#f8a91f" }]}>
+              {isPending ? "Back to Login" : "Sign Out"}
+            </Text>
           </Pressable>
         </View>
       </SafeAreaView>

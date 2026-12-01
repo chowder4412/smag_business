@@ -179,7 +179,33 @@ export function useBusinessProfile(): { profile: BusinessProfile | null; loading
         }
 
         if (active) {
-          setError("Your account is not linked to any employee or kitchen profile. Contact your admin.");
+          let pending = false;
+          let rejected = false;
+          try {
+            const driverAppSnap = await getDoc(doc(db, "driver_applications", user.uid));
+            if (driverAppSnap.exists()) {
+              const status = String(driverAppSnap.data()?.status ?? "").toLowerCase();
+              if (status === "pending") pending = true;
+              else if (status === "rejected") rejected = true;
+            } else {
+              const kitchenAppSnap = await getDoc(doc(db, "kitchen_applications", user.uid));
+              if (kitchenAppSnap.exists()) {
+                const status = String(kitchenAppSnap.data()?.status ?? "").toLowerCase();
+                if (status === "pending") pending = true;
+                else if (status === "rejected") rejected = true;
+              }
+            }
+          } catch {
+            // Non-blocking fallback
+          }
+
+          if (pending) {
+            setError("Your account application is currently pending admin approval. You will receive access once approved by our team.");
+          } else if (rejected) {
+            setError("Your application was not approved. Please contact support for more information.");
+          } else {
+            setError("Your account is not linked to any employee or kitchen profile. Contact your admin.");
+          }
           setLoading(false);
         }
       } catch (err: unknown) {

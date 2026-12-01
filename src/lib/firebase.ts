@@ -1,8 +1,9 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import * as FirebaseAuth from "firebase/auth";
-import { getAuth, initializeAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, type Auth, type Persistence, type User } from "firebase/auth";
+import { createUserWithEmailAndPassword, getAuth, initializeAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, type Auth, type Persistence, type User } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
@@ -53,10 +54,28 @@ function createAuth(): Auth {
 
 export const auth = createAuth();
 export const db = getFirestore(app);
+export const storage = getStorage(app);
 export const functions = getFunctions(app, "us-central1");
+
+export async function uploadKycFile(uriOrBlob: string | Blob, storagePath: string): Promise<string> {
+  const fileRef = ref(storage, storagePath);
+  if (typeof uriOrBlob === "string") {
+    const response = await fetch(uriOrBlob);
+    const blob = await response.blob();
+    await uploadBytes(fileRef, blob, { contentType: "image/jpeg" });
+  } else {
+    await uploadBytes(fileRef, uriOrBlob);
+  }
+  return await getDownloadURL(fileRef);
+}
 
 export async function businessSignIn(email: string, password: string): Promise<User> {
   const cred = await signInWithEmailAndPassword(auth, email, password);
+  return cred.user;
+}
+
+export async function businessSignUp(email: string, password: string): Promise<User> {
+  const cred = await createUserWithEmailAndPassword(auth, email, password);
   return cred.user;
 }
 

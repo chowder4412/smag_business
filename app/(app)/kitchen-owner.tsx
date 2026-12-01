@@ -105,7 +105,7 @@ function KitchenOwnerDashboardContent({ profile }: { profile: ReturnType<typeof 
     const menuQ = query(collection(db, targetCollection), where("restaurantId", "==", restaurantId));
     const unsubMenu = onSnapshot(menuQ, (snap) => {
       setMenuItems(snap.docs.map((d) => ({ id: d.id, ...d.data() } as MenuItem)));
-    }, () => {});
+    }, () => { });
     return () => { unsubMenu(); };
   }, [restaurantId, targetCollection]);
 
@@ -314,32 +314,32 @@ function KitchenOwnerDashboardContent({ profile }: { profile: ReturnType<typeof 
         <ScrollView contentContainerStyle={styles.list}>
           {tab === "orders" && canManageOrders ? (
             ordersLoading ? <ActivityIndicator color="#4caf50" style={{ marginTop: 60 }} /> :
-            orders.length === 0 ? (
-              <View style={styles.empty}>
-                <MaterialIcons name="receipt-long" size={48} color="#2a1508" />
-                <Text style={styles.emptyText}>No active orders for {restaurantName}</Text>
-              </View>
-            ) : orders.map((order) => (
-              <View key={order.id} style={styles.card}>
-                <View style={styles.cardHeader}>
-                  <Text style={styles.orderId}>#{order.id.slice(-6).toUpperCase()}</Text>
-                  <Text style={styles.total}>₦{order.total?.toLocaleString()}</Text>
+              orders.length === 0 ? (
+                <View style={styles.empty}>
+                  <MaterialIcons name="receipt-long" size={48} color="#2a1508" />
+                  <Text style={styles.emptyText}>No active orders for {restaurantName}</Text>
                 </View>
-                <Text style={styles.items}>{order.items?.map(i => `${i.quantity}x ${i.name}`).join(", ")}</Text>
-                <View style={styles.actions}>
-                  {order.status === "confirmed" && (
-                    <Pressable style={[styles.btn, { backgroundColor: "#f8a91f" }]} onPress={() => updateOrderStatus(order.id, "preparing")} disabled={updatingId !== null}>
-                      <Text style={styles.btnText}>Start Preparing</Text>
-                    </Pressable>
-                  )}
-                  {order.status === "preparing" && (
-                    <Pressable style={[styles.btn, { backgroundColor: "#4caf50" }]} onPress={() => updateOrderStatus(order.id, "on_delivery")} disabled={updatingId !== null}>
-                      <Text style={styles.btnText}>Ready for Pickup</Text>
-                    </Pressable>
-                  )}
+              ) : orders.map((order) => (
+                <View key={order.id} style={styles.card}>
+                  <View style={styles.cardHeader}>
+                    <Text style={styles.orderId}>#{order.id.slice(-6).toUpperCase()}</Text>
+                    <Text style={styles.total}>₦{order.total?.toLocaleString()}</Text>
+                  </View>
+                  <Text style={styles.items}>{order.items?.map(i => `${i.quantity}x ${i.name}`).join(", ")}</Text>
+                  <View style={styles.actions}>
+                    {order.status === "confirmed" && (
+                      <Pressable style={[styles.btn, { backgroundColor: "#f8a91f" }]} onPress={() => updateOrderStatus(order.id, "preparing")} disabled={updatingId !== null}>
+                        <Text style={styles.btnText}>Start Preparing</Text>
+                      </Pressable>
+                    )}
+                    {order.status === "preparing" && (
+                      <Pressable style={[styles.btn, { backgroundColor: "#4caf50" }]} onPress={() => updateOrderStatus(order.id, "on_delivery")} disabled={updatingId !== null}>
+                        <Text style={styles.btnText}>Ready for Pickup</Text>
+                      </Pressable>
+                    )}
+                  </View>
                 </View>
-              </View>
-            ))
+              ))
           ) : canManageMenu ? (
             <>
               {/* Menu Controls: Search & Add button */}

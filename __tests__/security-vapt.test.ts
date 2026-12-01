@@ -46,11 +46,12 @@ describe("VAPT Security Regressions (smag_business)", () => {
 
   it("VAPT-02 & VAPT-04: login.tsx enforces rate limiting, safe non-enumerating errors, and maxLength bounds", () => {
     const loginSrc = fs.readFileSync(path.join(ROOT, "app", "(auth)", "login.tsx"), "utf8");
+    const kitchenRegSrc = fs.readFileSync(path.join(ROOT, "src", "components", "KitchenRegistrationModal.tsx"), "utf8");
     expect(loginSrc).toContain("MAX_LOGIN_ATTEMPTS");
     expect(loginSrc).toContain("APPLICATION_COOLDOWN_MS");
     expect(loginSrc).toContain("Invalid email or password.");
     expect(loginSrc).toContain("maxLength={120}");
-    expect(loginSrc).toContain("maxLength={500}");
+    expect(kitchenRegSrc).toContain("maxLength={500}");
     expect(loginSrc).not.toContain("setError((err as Error).message");
   });
 
